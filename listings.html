@@ -596,7 +596,7 @@ async function loadProperties() {
   if(!sbClient){ renderProps([]); return; }
   try {
     var r = await sbClient.from('public_listings')
-      .select('id,name,addr,type,rent,status,photos,description')
+      .select('id,name,addr,type,rent,status,photos,description,beds,baths,sqft,features')
       .order('name',{ascending:true});
     if(r.error || !r.data){ console.error(r.error); renderProps([]); return; }
     allProps = r.data;
@@ -640,13 +640,19 @@ function buildCard(p) {
   }
   var features = [];
   if(p.type==='rv') features.push('🔌 30 & 50 amp','💧 Water','🚿 Sewer');
-  if(p.type==='house') features.push('🏠 Full home');
-  if(features.length===0) features.push('📋 See details');
+  (p.features||'').split(/\r?\n/).forEach(function(f){ f=f.trim(); if(f) features.push('✓ '+f.replace(/</g,'&lt;')); });
+  var specs = [];
+  if(p.beds!=null && p.beds!=='') specs.push('<strong>'+p.beds+'</strong> bd');
+  if(p.baths!=null && p.baths!=='') specs.push('<strong>'+p.baths+'</strong> ba');
+  if(p.sqft) specs.push('<strong>'+Number(p.sqft).toLocaleString()+'</strong> sq ft');
+  var specHtml = specs.length ? '<div style="font-size:14px;color:var(--text2);margin:2px 0 8px;">'+specs.join(' &nbsp;·&nbsp; ')+'</div>' : '';
+  if(features.length===0) features.push('📋 Call for details');
   return '<div class="prop-card" data-type="'+p.type+'">'
     + photoHtml
     + '<div class="prop-body">'
     + '<div class="prop-name">'+p.name+'</div>'
     + '<div class="prop-addr">📍 '+(p.addr||'Pierce County, WA')+'</div>'
+    + specHtml
     + (p.rent ? '<div class="prop-price">$'+p.rent.toLocaleString()+'<span>/mo</span></div>' : '<div class="prop-price" style="font-size:16px;color:var(--text2);">Contact for pricing</div>')
     + (p.description ? '<div style="font-size:13px;color:var(--text2);line-height:1.6;margin:8px 0;">'+p.description+'</div>' : '')
     + '<div class="prop-features">'+features.map(function(f){return '<div class="prop-feat">'+f+'</div>';}).join('')+'</div>'
