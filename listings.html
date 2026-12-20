@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.min.js" crossorigin></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
 <style>
 /* ── RESET & TOKENS ───────────────────────────────────────────── */
 *{box-sizing:border-box;margin:0;padding:0;}
@@ -575,7 +576,7 @@ var lbPhotos = [], lbIdx = 0;
 
 // ── INIT ─────────────────────────────────────────────────────────
 window.addEventListener('DOMContentLoaded', async function() {
-  emailjs.init(EMAILJS_KEY);
+  try{ emailjs.init(EMAILJS_KEY); }catch(e){}
   try {
     if(window.supabase) sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   } catch(e){}
@@ -597,7 +598,7 @@ async function loadProperties() {
     var r = await sbClient.from('public_listings')
       .select('id,name,addr,type,rent,status,photos,description')
       .order('name',{ascending:true});
-    if(r.error || !r.data){ renderProps([]); return; }
+    if(r.error || !r.data){ console.error(r.error); renderProps([]); return; }
     allProps = r.data;
     document.getElementById('stat-available').textContent = allProps.length;
     renderProps(allProps);
