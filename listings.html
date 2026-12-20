@@ -403,7 +403,7 @@ footer strong{color:rgba(255,255,255,.85);}
       </div>
       <div class="faq-item">
         <div class="faq-q" onclick="toggleFaq(this)">What utilities are included? <span class="arrow">▼</span></div>
-        <div class="faq-a">Utilities vary by property. Each listing notes what's included. When in doubt, ask us — we'll lay it all out before you sign anything.</div>
+        <div class="faq-a">All of our RV sites have both 30 amp and 50 amp service. Other utilities vary by property, and each listing notes what's included. When in doubt, ask us — we'll lay it all out before you sign anything.</div>
       </div>
       <div class="faq-item">
         <div class="faq-q" onclick="toggleFaq(this)">Do you allow co-signers? <span class="arrow">▼</span></div>
@@ -635,7 +635,7 @@ function buildCard(p) {
       + '</div>';
   }
   var features = [];
-  if(p.type==='rv') features.push('🔌 Electric hookup','💧 Water','🚿 Sewer');
+  if(p.type==='rv') features.push('🔌 30 & 50 amp','💧 Water','🚿 Sewer');
   if(p.type==='house') features.push('🏠 Full home');
   if(features.length===0) features.push('📋 See details');
   return '<div class="prop-card" data-type="'+p.type+'">'
