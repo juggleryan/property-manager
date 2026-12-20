@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RC Properties — Available Rentals</title>
+<meta name="description" content="Browse available RV sites and rental properties from RC Properties in the South Sound area. Request a showing or apply online today.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.min.js" crossorigin></script>
+<style>
+/* ── RESET & TOKENS ───────────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#f7f8fa;--white:#fff;--border:#e4e6ea;
+  --text:#1a1d23;--text2:#4b5563;--text3:#9ca3af;
+  --blue:#2563eb;--blue-dk:#1d4ed8;--blue-bg:#eff6ff;--blue-border:#bfdbfe;
+  --green:#16a34a;--green-bg:#f0fdf4;--green-border:#bbf7d0;
+  --amber:#d97706;--amber-bg:#fffbeb;
+  --red:#dc2626;--red-bg:#fef2f2;
+  --navy:#1a1d23;
+  --radius:10px;--radius-lg:14px;--radius-xl:20px;
+  --shadow:0 1px 4px rgba(0,0,0,.07);
+  --shadow-md:0 4px 16px rgba(0,0,0,.10);
+  --font:'Inter',system-ui,sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased;}
+a{color:inherit;text-decoration:none;}
+button{font-family:var(--font);cursor:pointer;}
+img{max-width:100%;display:block;}
+
+/* ── TOPBAR ───────────────────────────────────────────────────── */
+.topbar{background:var(--navy);color:#fff;padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.topbar-logo{font-size:17px;font-weight:800;letter-spacing:-.3px;display:flex;align-items:center;gap:10px;}
+.topbar-logo span{background:#2563eb;border-radius:7px;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;}
+.topbar-nav{display:flex;gap:6px;}
+.topbar-nav a{color:rgba(255,255,255,.75);font-size:13px;font-weight:500;padding:7px 13px;border-radius:7px;transition:all .15s;}
+.topbar-nav a:hover,.topbar-nav a.active{background:rgba(255,255,255,.12);color:#fff;}
+.topbar-contact{font-size:13px;color:rgba(255,255,255,.7);}
+.topbar-contact a{color:#60a5fa;font-weight:600;}
+
+/* ── HERO ─────────────────────────────────────────────────────── */
+.hero{background:linear-gradient(135deg,#1a1d23 0%,#1e2a3a 100%);color:#fff;padding:64px 24px 56px;text-align:center;position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.02'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(37,99,235,.3);border:1px solid rgba(96,165,250,.4);border-radius:30px;padding:5px 14px;font-size:12px;font-weight:600;color:#93c5fd;margin-bottom:20px;letter-spacing:.03em;}
+.hero h1{font-size:clamp(28px,5vw,46px);font-weight:800;margin-bottom:14px;line-height:1.15;letter-spacing:-.5px;}
+.hero p{font-size:16px;color:rgba(255,255,255,.7);max-width:520px;margin:0 auto 28px;line-height:1.6;}
+.hero-ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+.btn-primary{background:var(--blue);color:#fff;border:none;border-radius:var(--radius);padding:13px 24px;font-size:14px;font-weight:700;transition:background .15s,transform .1s;display:inline-flex;align-items:center;gap:7px;}
+.btn-primary:hover{background:var(--blue-dk);transform:translateY(-1px);}
+.btn-ghost{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:var(--radius);padding:13px 24px;font-size:14px;font-weight:600;transition:background .15s;display:inline-flex;align-items:center;gap:7px;}
+.btn-ghost:hover{background:rgba(255,255,255,.18);}
+.hero-stats{display:flex;gap:32px;justify-content:center;margin-top:40px;flex-wrap:wrap;}
+.hero-stat{text-align:center;}
+.hero-stat .val{font-size:28px;font-weight:800;color:#fff;}
+.hero-stat .lbl{font-size:12px;color:rgba(255,255,255,.5);margin-top:2px;}
+
+/* ── TRUST BAR ────────────────────────────────────────────────── */
+.trust-bar{background:#fff;border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;justify-content:center;gap:32px;flex-wrap:wrap;}
+.trust-item{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--text2);}
+.trust-item span{font-size:16px;}
+
+/* ── PAGE SHELL ───────────────────────────────────────────────── */
+.page-wrap{max-width:1100px;margin:0 auto;padding:0 20px;}
+
+/* ── SECTION HEADERS ──────────────────────────────────────────── */
+.section{padding:52px 0;}
+.section-header{margin-bottom:32px;}
+.section-header h2{font-size:24px;font-weight:800;letter-spacing:-.3px;margin-bottom:6px;}
+.section-header p{font-size:14px;color:var(--text2);}
+.section-label{font-size:11px;font-weight:700;color:var(--blue);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px;}
+
+/* ── FILTER BAR ───────────────────────────────────────────────── */
+.filter-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px;}
+.filter-btn{background:#fff;border:1.5px solid var(--border);border-radius:30px;padding:7px 16px;font-size:13px;font-weight:600;color:var(--text2);transition:all .15s;}
+.filter-btn:hover{border-color:var(--blue);color:var(--blue);}
+.filter-btn.active{background:var(--blue);border-color:var(--blue);color:#fff;}
+
+/* ── PROPERTY CARDS ───────────────────────────────────────────── */
+.properties-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:20px;}
+.prop-card{background:#fff;border-radius:var(--radius-lg);border:1px solid var(--border);overflow:hidden;box-shadow:var(--shadow);transition:box-shadow .2s,transform .2s;}
+.prop-card:hover{box-shadow:var(--shadow-md);transform:translateY(-2px);}
+
+.prop-photos{position:relative;height:200px;background:#f1f5f9;overflow:hidden;}
+.prop-photos img{width:100%;height:100%;object-fit:cover;transition:transform .4s;}
+.prop-card:hover .prop-photos img{transform:scale(1.04);}
+.prop-photos-nav{position:absolute;bottom:10px;right:10px;display:flex;gap:4px;}
+.photo-dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.5);border:none;padding:0;cursor:pointer;transition:background .2s;}
+.photo-dot.active{background:#fff;}
+.prop-badge{position:absolute;top:12px;left:12px;background:var(--green);color:#fff;font-size:11px;font-weight:700;padding:4px 10px;border-radius:30px;letter-spacing:.03em;}
+.prop-badge.soon{background:var(--amber);}
+.prop-type-badge{position:absolute;top:12px;right:12px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:600;padding:4px 10px;border-radius:30px;backdrop-filter:blur(4px);}
+.no-photo{display:flex;align-items:center;justify-content:center;height:100%;font-size:52px;background:linear-gradient(135deg,#f1f5f9,#e8edf5);}
+
+.prop-body{padding:18px;}
+.prop-name{font-size:16px;font-weight:700;margin-bottom:3px;}
+.prop-addr{font-size:13px;color:var(--text2);margin-bottom:12px;display:flex;align-items:center;gap:5px;}
+.prop-price{font-size:22px;font-weight:800;color:var(--blue);margin-bottom:4px;}
+.prop-price span{font-size:13px;font-weight:500;color:var(--text3);}
+.prop-features{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0;padding:12px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
+.prop-feat{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:4px;}
+.prop-feat strong{color:var(--text);font-weight:600;}
+.prop-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;}
+.prop-btn{border-radius:var(--radius);padding:10px;font-size:13px;font-weight:600;text-align:center;border:none;transition:all .15s;}
+.prop-btn-primary{background:var(--blue);color:#fff;}
+.prop-btn-primary:hover{background:var(--blue-dk);}
+.prop-btn-secondary{background:var(--bg);color:var(--text);border:1.5px solid var(--border);}
+.prop-btn-secondary:hover{border-color:var(--blue);color:var(--blue);}
+.prop-no-results{text-align:center;padding:60px 20px;color:var(--text3);}
+.prop-no-results p{font-size:15px;margin-top:8px;}
+
+/* ── PHOTO LIGHTBOX ───────────────────────────────────────────── */
+.lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:1000;align-items:center;justify-content:center;flex-direction:column;}
+.lightbox.open{display:flex;}
+.lightbox-img{max-width:90vw;max-height:80vh;object-fit:contain;border-radius:8px;}
+.lightbox-nav{display:flex;gap:16px;margin-top:20px;}
+.lightbox-btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:600;transition:background .15s;}
+.lightbox-btn:hover{background:rgba(255,255,255,.22);}
+.lightbox-close{position:absolute;top:20px;right:20px;background:rgba(255,255,255,.1);border:none;color:#fff;width:40px;height:40px;border-radius:50%;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.lightbox-counter{color:rgba(255,255,255,.6);font-size:13px;margin-top:12px;}
+
+/* ── HOW IT WORKS ─────────────────────────────────────────────── */
+.steps-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px;}
+.step-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);padding:24px;text-align:center;box-shadow:var(--shadow);}
+.step-num{width:44px;height:44px;background:var(--blue-bg);border:2px solid var(--blue-border);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:var(--blue);margin:0 auto 14px;}
+.step-card h3{font-size:15px;font-weight:700;margin-bottom:6px;}
+.step-card p{font-size:13px;color:var(--text2);line-height:1.6;}
+
+/* ── DEPOSIT / EXPECTATIONS ───────────────────────────────────── */
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;}
+.info-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);padding:24px;box-shadow:var(--shadow);}
+.info-card-icon{font-size:28px;margin-bottom:12px;}
+.info-card h3{font-size:15px;font-weight:700;margin-bottom:8px;}
+.info-card p,.info-card li{font-size:13px;color:var(--text2);line-height:1.7;}
+.info-card ul{padding-left:16px;}
+.info-card .highlight{font-size:22px;font-weight:800;color:var(--blue);margin:8px 0 4px;}
+
+/* ── FAQ ──────────────────────────────────────────────────────── */
+.faq-list{display:grid;gap:10px;}
+.faq-item{background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow);}
+.faq-q{padding:18px 20px;font-size:14px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;user-select:none;}
+.faq-q:hover{background:var(--bg);}
+.faq-q .arrow{font-size:12px;color:var(--text3);transition:transform .2s;flex-shrink:0;}
+.faq-item.open .faq-q .arrow{transform:rotate(180deg);}
+.faq-a{display:none;padding:0 20px 18px;font-size:13px;color:var(--text2);line-height:1.8;border-top:1px solid var(--border);}
+.faq-item.open .faq-a{display:block;}
+
+/* ── CTA BANNER ───────────────────────────────────────────────── */
+.cta-banner{background:linear-gradient(135deg,var(--blue) 0%,#1d4ed8 100%);border-radius:var(--radius-xl);padding:48px 40px;text-align:center;color:#fff;margin:0 0 60px;}
+.cta-banner h2{font-size:26px;font-weight:800;margin-bottom:10px;letter-spacing:-.3px;}
+.cta-banner p{font-size:15px;color:rgba(255,255,255,.8);margin-bottom:28px;max-width:480px;margin-left:auto;margin-right:auto;}
+.cta-banner .btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+.cta-banner .btn-wht{background:#fff;color:var(--blue);border:none;border-radius:var(--radius);padding:13px 24px;font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:7px;transition:opacity .15s;}
+.cta-banner .btn-wht:hover{opacity:.92;}
+.cta-banner .btn-out{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.4);border-radius:var(--radius);padding:13px 24px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:7px;transition:border-color .15s;}
+.cta-banner .btn-out:hover{border-color:rgba(255,255,255,.8);}
+
+/* ── FOOTER ───────────────────────────────────────────────────── */
+footer{background:var(--navy);color:rgba(255,255,255,.6);text-align:center;padding:28px 20px;font-size:12px;line-height:1.9;}
+footer a{color:#60a5fa;}
+footer strong{color:rgba(255,255,255,.85);}
+.eho-footer{margin-top:10px;font-size:11px;color:rgba(255,255,255,.35);}
+
+/* ── MODAL ────────────────────────────────────────────────────── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;align-items:flex-end;justify-content:center;padding:0;}
+.modal-overlay.open{display:flex;}
+@media(min-width:600px){.modal-overlay{align-items:center;padding:20px;}}
+.modal{background:#fff;width:100%;max-width:520px;border-radius:20px 20px 0 0;max-height:92vh;overflow-y:auto;}
+@media(min-width:600px){.modal{border-radius:var(--radius-xl);max-height:88vh;}}
+.modal-header{padding:20px 24px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#fff;z-index:1;}
+.modal-header h3{font-size:17px;font-weight:800;}
+.modal-close{background:var(--bg);border:1px solid var(--border);width:32px;height:32px;border-radius:50%;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}
+.modal-body{padding:20px 24px 32px;}
+.modal-prop-chip{background:var(--blue-bg);border:1px solid var(--blue-border);border-radius:30px;padding:7px 14px;font-size:13px;font-weight:600;color:var(--blue);display:inline-flex;align-items:center;gap:6px;margin-bottom:20px;}
+
+/* ── FORM ELEMENTS (modal) ────────────────────────────────────── */
+.f-group{margin-bottom:16px;}
+.f-group:last-child{margin-bottom:0;}
+.f-group label{display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em;}
+.f-group input,.f-group select,.f-group textarea{width:100%;padding:11px 13px;border:1.5px solid #e5e7eb;border-radius:var(--radius);font-size:14px;color:var(--text);font-family:var(--font);outline:none;transition:border .15s,box-shadow .15s;background:#fff;}
+.f-group input:focus,.f-group select:focus,.f-group textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1);}
+.f-group textarea{resize:none;min-height:80px;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.submit-btn{width:100%;background:var(--blue);color:#fff;border:none;border-radius:var(--radius);padding:15px;font-size:15px;font-weight:700;transition:background .15s;margin-top:8px;}
+.submit-btn:hover{background:var(--blue-dk);}
+.submit-btn:disabled{background:#93c5fd;cursor:not-allowed;}
+.form-privacy{font-size:11px;color:var(--text3);text-align:center;margin-top:10px;line-height:1.6;}
+.success-block{text-align:center;padding:32px 20px;}
+.success-block .icon{font-size:56px;margin-bottom:12px;}
+.success-block h4{font-size:19px;font-weight:800;color:#166534;margin-bottom:8px;}
+.success-block p{font-size:13px;color:var(--text2);line-height:1.7;}
+
+/* ── LOADING SKELETON ─────────────────────────────────────────── */
+.skeleton{background:linear-gradient(90deg,#f0f0f0 25%,#e0e0e0 50%,#f0f0f0 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:8px;}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.skel-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow);}
+.skel-img{height:200px;}
+.skel-body{padding:18px;}
+.skel-line{height:14px;margin-bottom:10px;}
+.skel-line.sm{width:60%;}
+.skel-line.lg{width:85%;}
+
+/* ── UTILITY ──────────────────────────────────────────────────── */
+.divider{height:1px;background:var(--border);margin:0;}
+.text-center{text-align:center;}
+.mb-4{margin-bottom:16px;}
+
+/* ── RESPONSIVE ───────────────────────────────────────────────── */
+@media(max-width:640px){
+  .topbar-contact{display:none;}
+  .hero{padding:48px 20px 44px;}
+  .hero-stats{gap:20px;}
+  .section{padding:36px 0;}
+  .cta-banner{padding:36px 24px;}
+  .grid-2{grid-template-columns:1fr;}
+  .prop-actions{grid-template-columns:1fr;}
+}
+@media(max-width:400px){
+  .topbar-nav a{padding:7px 9px;font-size:12px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ── TOPBAR ─────────────────────────────────────────────────── -->
+<nav class="topbar">
+  <div class="topbar-logo">
+    <span>🏡</span> RC Properties
+  </div>
+  <div class="topbar-nav">
+    <a href="#listings" class="active">Listings</a>
+    <a href="#how-it-works">Process</a>
+    <a href="#faq">FAQ</a>
+  </div>
+  <div class="topbar-contact">
+    <a href="tel:2532234369">253.223.4369</a>
+  </div>
+</nav>
+
+<!-- ── HERO ───────────────────────────────────────────────────── -->
+<section class="hero">
+  <div class="hero-badge">🏘️ South Sound Rentals</div>
+  <h1>Find Your Next<br>Place to Call Home</h1>
+  <p>RV sites and rental properties managed by Ryan & Brandy Christensen. No surprises — just honest, responsive landlords who take care of their tenants.</p>
+  <div class="hero-ctas">
+    <button class="btn-primary" onclick="scrollToListings()">🔍 View Available Properties</button>
+    <a href="tel:2532234369" class="btn-ghost">📞 Call or Text Us</a>
+  </div>
+  <div class="hero-stats">
+    <div class="hero-stat"><div class="val" id="stat-available">—</div><div class="lbl">Available Now</div></div>
+    <div class="hero-stat"><div class="val">20+</div><div class="lbl">Years Experience</div></div>
+    <div class="hero-stat"><div class="val">⭐ Local</div><div class="lbl">Owner Operated</div></div>
+  </div>
+</section>
+
+<!-- ── TRUST BAR ──────────────────────────────────────────────── -->
+<div class="trust-bar">
+  <div class="trust-item"><span>✅</span> No Application Fees</div>
+  <div class="trust-item"><span>⚡</span> Fast Response</div>
+  <div class="trust-item"><span>🤝</span> Local Owners — Not a Corp</div>
+  <div class="trust-item"><span>🔒</span> Secure Online Apply</div>
+</div>
+
+<!-- ── LISTINGS ───────────────────────────────────────────────── -->
+<section class="section" id="listings">
+  <div class="page-wrap">
+    <div class="section-header">
+      <div class="section-label">Available Properties</div>
+      <h2>Current Openings</h2>
+      <p>All listings are managed directly by us — no middleman, no fees.</p>
+    </div>
+
+    <div class="filter-bar">
+      <button class="filter-btn active" onclick="filterProps('all',this)">All</button>
+      <button class="filter-btn" onclick="filterProps('rv',this)">🚐 RV Sites</button>
+      <button class="filter-btn" onclick="filterProps('house',this)">🏡 Houses</button>
+      <button class="filter-btn" onclick="filterProps('land',this)">🌿 Land</button>
+    </div>
+
+    <div class="properties-grid" id="props-grid">
+      <!-- skeleton loaders -->
+      <div class="skel-card"><div class="skeleton skel-img"></div><div class="skel-body"><div class="skeleton skel-line lg"></div><div class="skeleton skel-line sm"></div><div class="skeleton skel-line"></div></div></div>
+      <div class="skel-card"><div class="skeleton skel-img"></div><div class="skel-body"><div class="skeleton skel-line lg"></div><div class="skeleton skel-line sm"></div><div class="skeleton skel-line"></div></div></div>
+      <div class="skel-card"><div class="skeleton skel-img"></div><div class="skel-body"><div class="skeleton skel-line lg"></div><div class="skeleton skel-line sm"></div><div class="skeleton skel-line"></div></div></div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── HOW IT WORKS ───────────────────────────────────────────── -->
+<section class="section" id="how-it-works">
+  <div class="page-wrap">
+    <div class="section-header">
+      <div class="section-label">The Process</div>
+      <h2>Simple Steps to Move In</h2>
+      <p>From browsing to keys in hand — here's how it works.</p>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num">1</div>
+        <h3>Browse Listings</h3>
+        <p>Find a property that fits your needs above. Photos, pricing, and details are all right there.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">2</div>
+        <h3>Request a Showing</h3>
+        <p>Schedule a time to walk the property. We respond quickly — usually same day.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">3</div>
+        <h3>Submit Application</h3>
+        <p>Fill out our short online application. We review and respond within 1–2 business days.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">4</div>
+        <h3>Sign & Move In</h3>
+        <p>Once approved, sign your lease and pay your deposit. Then you're home!</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── DEPOSIT & EXPECTATIONS ─────────────────────────────────── -->
+<section class="section" id="expectations">
+  <div class="page-wrap">
+    <div class="section-header">
+      <div class="section-label">What to Expect</div>
+      <h2>Deposits & Requirements</h2>
+      <p>We keep it straightforward — no hidden fees or surprises.</p>
+    </div>
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-card-icon">💰</div>
+        <h3>Security Deposit</h3>
+        <div class="highlight">1–2 Months Rent</div>
+        <p>Deposit is held in a trust account per WA state law (RCW 59.18.260) and returned within 21 days of move-out, minus any documented damages beyond normal wear.</p>
+      </div>
+      <div class="info-card">
+        <div class="info-card-icon">📋</div>
+        <h3>Application Requirements</h3>
+        <ul>
+          <li>Valid government-issued photo ID</li>
+          <li>Proof of income (2–3 months pay stubs or bank statements)</li>
+          <li>Rental history / references</li>
+          <li>Background & credit check authorization</li>
+          <li>Income typically 2.5–3× monthly rent</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <div class="info-card-icon">🐾</div>
+        <h3>Pet Policy</h3>
+        <p>Pets considered case-by-case. If approved, a pet deposit may be required. Please disclose all pets on your application. Service animals welcome per fair housing law.</p>
+      </div>
+      <div class="info-card">
+        <div class="info-card-icon">📅</div>
+        <h3>Lease Terms</h3>
+        <p>Month-to-month and fixed-term leases available depending on the property. We provide 20-day notice for any changes per RCW 59.18.200.</p>
+      </div>
+      <div class="info-card">
+        <div class="info-card-icon">🔧</div>
+        <h3>Maintenance</h3>
+        <p>We respond to maintenance requests promptly. Emergency issues are handled same day. We take care of our properties and expect tenants to do the same.</p>
+      </div>
+      <div class="info-card">
+        <div class="info-card-icon">💳</div>
+        <h3>Rent Payment</h3>
+        <p>Rent is due the 1st of each month. We accept Zelle, check, or online portal. 3-day grace period — after that, late fees apply per your lease.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── FAQ ─────────────────────────────────────────────────────── -->
+<section class="section" id="faq">
+  <div class="page-wrap">
+    <div class="section-header">
+      <div class="section-label">Common Questions</div>
+      <h2>FAQ</h2>
+      <p>Everything you need to know before applying.</p>
+    </div>
+    <div class="faq-list">
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">Is there an application fee? <span class="arrow">▼</span></div>
+        <div class="faq-a">No. We do not charge an application fee. We want the process to be accessible for everyone.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">How long does the approval process take? <span class="arrow">▼</span></div>
+        <div class="faq-a">We review applications within 1–2 business days. We'll contact you directly with our decision and next steps.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">What credit score do you require? <span class="arrow">▼</span></div>
+        <div class="faq-a">We review the full picture — not just a score. We look at income, rental history, and overall responsibility. Don't be discouraged if your score isn't perfect.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">Can I do a virtual showing? <span class="arrow">▼</span></div>
+        <div class="faq-a">Yes! We can do a video walkthrough over FaceTime or video call. Just mention it when you request a showing.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">What utilities are included? <span class="arrow">▼</span></div>
+        <div class="faq-a">Utilities vary by property. Each listing notes what's included. When in doubt, ask us — we'll lay it all out before you sign anything.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">Do you allow co-signers? <span class="arrow">▼</span></div>
+        <div class="faq-a">We consider co-signers on a case-by-case basis. If you have a strong co-signer, let us know in your application or during the showing request.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">What happens if I need to move out early? <span class="arrow">▼</span></div>
+        <div class="faq-a">We understand life happens. Talk to us early — we work with tenants in good standing. Early termination terms are outlined in your lease agreement.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── CTA BANNER ─────────────────────────────────────────────── -->
+<section class="page-wrap" style="padding-top:52px;">
+  <div class="cta-banner">
+    <h2>Ready to Find Your Place?</h2>
+    <p>Reach out today — we're real people who answer our phone and respond to texts. No automated runaround.</p>
+    <div class="btns">
+      <button class="btn-wht" onclick="scrollToListings()">🔍 Browse Listings</button>
+      <a href="tel:2532234369" class="btn-out">📞 253.223.4369</a>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ──────────────────────────────────────────────────── -->
+<footer>
+  <strong>RC Properties</strong> — Ryan & Brandy Christensen<br>
+  <a href="tel:2532234369">253.223.4369</a> · <a href="mailto:1ryanchristensen@gmail.com">1ryanchristensen@gmail.com</a><br>
+  Pierce County & South Sound, Washington
+  <div class="eho-footer">🏠 Equal Housing Opportunity — We do not discriminate on the basis of race, color, religion, sex, national origin, disability, familial status, or any other protected class under federal, state, or local law.</div>
+</footer>
+
+<!-- ── SHOWING REQUEST MODAL ───────────────────────────────────── -->
+<div class="modal-overlay" id="showing-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Request a Showing</h3>
+      <button class="modal-close" onclick="closeModal('showing-overlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="showing-prop-chip" class="modal-prop-chip" style="display:none;"></div>
+      <div id="showing-success" class="success-block" style="display:none;">
+        <div class="icon">🎉</div>
+        <h4>Request sent!</h4>
+        <p id="showing-success-msg">We'll be in touch shortly to schedule your showing.</p>
+      </div>
+      <form id="showing-form" onsubmit="submitShowing(event)">
+        <div class="grid-2">
+          <div class="f-group"><label>First name</label><input type="text" id="s-first" placeholder="First" required></div>
+          <div class="f-group"><label>Last name</label><input type="text" id="s-last" placeholder="Last" required></div>
+        </div>
+        <div class="f-group"><label>Phone</label><input type="tel" id="s-phone" placeholder="(253) 555-0000" required></div>
+        <div class="f-group"><label>Email</label><input type="email" id="s-email" placeholder="your@email.com" required></div>
+        <div class="f-group">
+          <label>When are you looking to move?</label>
+          <select id="s-movein">
+            <option value="ASAP">As soon as possible</option>
+            <option value="30 days">Within 30 days</option>
+            <option value="60 days">Within 60 days</option>
+            <option value="90 days">Within 90 days</option>
+            <option value="Just browsing">Just browsing</option>
+          </select>
+        </div>
+        <div class="grid-2">
+          <div class="f-group">
+            <label>People</label>
+            <select id="s-occupants">
+              <option value="1">Just me</option>
+              <option value="2">2 people</option>
+              <option value="3">3 people</option>
+              <option value="4">4 people</option>
+              <option value="5+">5+</option>
+            </select>
+          </div>
+          <div class="f-group">
+            <label>Pets?</label>
+            <select id="s-pets">
+              <option value="No pets">No pets</option>
+              <option value="Small dog">Small dog</option>
+              <option value="Large dog">Large dog</option>
+              <option value="Cat">Cat</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="f-group">
+          <label>Currently employed?</label>
+          <select id="s-employed" onchange="toggleShowingEmployment()">
+            <option value="Yes">Yes</option>
+            <option value="No">No</option>
+          </select>
+        </div>
+        <div id="s-employment-details" class="grid-2">
+          <div class="f-group">
+            <label>Length of employment</label>
+            <select id="s-emp-length">
+              <option value="Less than 6 months">Less than 6 months</option>
+              <option value="6–12 months">6–12 months</option>
+              <option value="1–2 years">1–2 years</option>
+              <option value="2–5 years">2–5 years</option>
+              <option value="5+ years">5+ years</option>
+            </select>
+          </div>
+          <div class="f-group">
+            <label>Monthly income</label>
+            <input type="text" id="s-income" placeholder="e.g. $3,500">
+          </div>
+        </div>
+        <div class="f-group"><label>Message (optional)</label><textarea id="s-message" placeholder="Best time to reach you, questions about the property..."></textarea></div>
+        <button type="submit" class="submit-btn" id="s-submit-btn">Send Showing Request →</button>
+        <p class="form-privacy">Your info is kept private and never sold.</p>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ── APPLY MODAL ─────────────────────────────────────────────── -->
+<div class="modal-overlay" id="apply-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Apply Now</h3>
+      <button class="modal-close" onclick="closeModal('apply-overlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="apply-prop-chip" class="modal-prop-chip" style="display:none;"></div>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:20px;line-height:1.7;">For the full application, head to our dedicated application page where you can provide complete details. It takes about 5 minutes.</p>
+      <div id="apply-link-btn" style="margin-bottom:16px;"></div>
+      <div style="text-align:center;padding:16px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-bottom:16px;">
+        <p style="font-size:12px;color:var(--text3);margin-bottom:4px;">Or reach out directly</p>
+        <a href="tel:2532234369" style="font-size:17px;font-weight:700;color:var(--blue);">📞 253.223.4369</a>
+      </div>
+      <a href="mailto:1ryanchristensen@gmail.com" class="submit-btn" style="display:block;text-align:center;text-decoration:none;padding:13px;">✉️ Email Us Instead</a>
+    </div>
+  </div>
+</div>
+
+<!-- ── LIGHTBOX ────────────────────────────────────────────────── -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+  <button class="lightbox-close" onclick="closeLightboxBtn()">✕</button>
+  <img class="lightbox-img" id="lb-img" src="" alt="">
+  <div class="lightbox-nav">
+    <button class="lightbox-btn" onclick="lbPrev(event)">← Prev</button>
+    <button class="lightbox-btn" onclick="lbNext(event)">Next →</button>
+  </div>
+  <div class="lightbox-counter" id="lb-counter"></div>
+</div>
+
+<script>
+// ── CONFIG ───────────────────────────────────────────────────────
+var SUPABASE_URL = 'https://ioliuikhxzbexjzfeaus.supabase.co';
+var SUPABASE_KEY = 'sb_publishable_ajHlDgE9q7myl0EF84MYVQ_CDz3uoFv';
+var EMAILJS_SVC  = 'service_3acvjpg';
+var EMAILJS_KEY  = 'yMtMxURljjHQMjT16';
+var EMAILJS_TPL  = 'template_apply_notify';
+var BASE_URL     = (function(){
+  var u = window.location.origin + window.location.pathname.replace('listings.html','');
+  return u.endsWith('/') ? u : u + '/';
+})();
+
+var sbClient = null;
+var allProps  = [];
+var currentFilter = 'all';
+var activeModalPropId = null;
+
+// Lightbox state
+var lbPhotos = [], lbIdx = 0;
+
+// ── INIT ─────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', async function() {
+  emailjs.init(EMAILJS_KEY);
+  try {
+    if(window.supabase) sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  } catch(e){}
+  await loadProperties();
+
+  // Handle ?property= param — open showing modal directly
+  var params = new URLSearchParams(window.location.search);
+  var propParam = params.get('property');
+  if(propParam) {
+    var found = allProps.find(function(p){ return p.id.toLowerCase()===propParam.toLowerCase() || (p.name||'').toLowerCase()===propParam.toLowerCase(); });
+    if(found) openShowing(found.id);
+  }
+});
+
+// ── LOAD PROPERTIES FROM SUPABASE ────────────────────────────────
+async function loadProperties() {
+  if(!sbClient){ renderProps([]); return; }
+  try {
+    var r = await sbClient.from('public_listings')
+      .select('id,name,addr,type,rent,status,photos,description')
+      .order('name',{ascending:true});
+    if(r.error || !r.data){ renderProps([]); return; }
+    allProps = r.data;
+    document.getElementById('stat-available').textContent = allProps.length;
+    renderProps(allProps);
+  } catch(e){ renderProps([]); }
+}
+
+// ── RENDER CARDS ──────────────────────────────────────────────────
+function renderProps(list) {
+  var grid = document.getElementById('props-grid');
+  if(!list.length){
+    grid.innerHTML = '<div class="prop-no-results"><div style="font-size:48px;">🔍</div><p>No properties match that filter right now.<br>Check back soon or <a href="tel:2532234369" style="color:var(--blue);">call us</a> — we may have unlisted availability.</p></div>';
+    return;
+  }
+  grid.innerHTML = list.map(function(p){ return buildCard(p); }).join('');
+}
+
+function buildCard(p) {
+  var photos = Array.isArray(p.photos) ? p.photos : (p.photos ? [p.photos] : []);
+  var typeLabel = {rv:'🚐 RV Site',house:'🏡 House',land:'🌿 Land'}[p.type] || '🏠 Rental';
+  var badge = p.status==='pending' ? '<div class="prop-badge soon">Coming Soon</div>' : '<div class="prop-badge">Available</div>';
+  var photoHtml;
+  if(photos.length) {
+    photoHtml = '<div class="prop-photos" onclick="openLightbox('+JSON.stringify(photos)+',0)">'
+      + badge
+      + '<div class="prop-type-badge">'+typeLabel+'</div>'
+      + '<img src="'+photos[0]+'" alt="'+p.name+'" loading="lazy" onerror="this.parentElement.innerHTML=\'<div class=no-photo>'+typeLabel.split(' ')[0]+'</div>\'">'
+      + (photos.length>1 ? '<div class="prop-photos-nav">'+photos.map(function(_,i){return '<button class="photo-dot'+(i===0?' active':'')+'" onclick="event.stopPropagation();"></button>';}).join('')+'</div>' : '')
+      + '</div>';
+  } else {
+    photoHtml = '<div class="prop-photos">'
+      + badge
+      + '<div class="prop-type-badge">'+typeLabel+'</div>'
+      + '<div class="no-photo">'+typeLabel.split(' ')[0]+'</div>'
+      + '</div>';
+  }
+  var features = [];
+  if(p.type==='rv') features.push('🔌 Electric hookup','💧 Water','🚿 Sewer');
+  if(p.type==='house') features.push('🏠 Full home');
+  if(features.length===0) features.push('📋 See details');
+  return '<div class="prop-card" data-type="'+p.type+'">'
+    + photoHtml
+    + '<div class="prop-body">'
+    + '<div class="prop-name">'+p.name+'</div>'
+    + '<div class="prop-addr">📍 '+(p.addr||'Pierce County, WA')+'</div>'
+    + (p.rent ? '<div class="prop-price">$'+p.rent.toLocaleString()+'<span>/mo</span></div>' : '<div class="prop-price" style="font-size:16px;color:var(--text2);">Contact for pricing</div>')
+    + (p.description ? '<div style="font-size:13px;color:var(--text2);line-height:1.6;margin:8px 0;">'+p.description+'</div>' : '')
+    + '<div class="prop-features">'+features.map(function(f){return '<div class="prop-feat">'+f+'</div>';}).join('')+'</div>'
+    + '<div class="prop-actions">'
+    + '<button class="prop-btn prop-btn-primary" onclick="openShowing(\''+p.id+'\')">📅 Request Showing</button>'
+    + '<button class="prop-btn prop-btn-secondary" onclick="openApply(\''+p.id+'\')">📝 Apply</button>'
+    + '</div>'
+    + '</div></div>';
+}
+
+// ── FILTER ────────────────────────────────────────────────────────
+function filterProps(type, btn) {
+  currentFilter = type;
+  document.querySelectorAll('.filter-btn').forEach(function(b){b.classList.remove('active');});
+  btn.classList.add('active');
+  var filtered = type==='all' ? allProps : allProps.filter(function(p){ return p.type===type; });
+  renderProps(filtered);
+}
+
+// ── SCROLL ────────────────────────────────────────────────────────
+function scrollToListings(){ document.getElementById('listings').scrollIntoView({behavior:'smooth'}); }
+
+// ── SHOWING MODAL ─────────────────────────────────────────────────
+function openShowing(propId) {
+  activeModalPropId = propId;
+  var prop = allProps.find(function(p){ return p.id===propId; });
+  var chip = document.getElementById('showing-prop-chip');
+  if(prop) {
+    var icon = {rv:'🚐',house:'🏡',land:'🌿'}[prop.type]||'🏠';
+    chip.textContent = icon+' '+(prop.addr||prop.name);
+    chip.style.display = 'inline-flex';
+  } else {
+    chip.style.display = 'none';
+  }
+  document.getElementById('showing-success').style.display = 'none';
+  document.getElementById('showing-form').style.display = 'block';
+  document.getElementById('s-submit-btn').disabled = false;
+  document.getElementById('s-submit-btn').textContent = 'Send Showing Request →';
+  document.getElementById('showing-overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+// ── APPLY MODAL ───────────────────────────────────────────────────
+function openApply(propId) {
+  activeModalPropId = propId;
+  var prop = allProps.find(function(p){ return p.id===propId; });
+  var chip = document.getElementById('apply-prop-chip');
+  if(prop) {
+    var icon = {rv:'🚐',house:'🏡',land:'🌿'}[prop.type]||'🏠';
+    chip.textContent = icon+' '+(prop.addr||prop.name);
+    chip.style.display = 'inline-flex';
+  } else {
+    chip.style.display = 'none';
+  }
+  // Build apply link
+  var applyUrl = BASE_URL + 'apply.html' + (propId ? '?property='+encodeURIComponent(propId) : '');
+  document.getElementById('apply-link-btn').innerHTML =
+    '<a href="'+applyUrl+'" target="_blank" class="submit-btn" style="display:block;text-align:center;text-decoration:none;padding:15px;">📝 Go to Full Application →</a>';
+  document.getElementById('apply-overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+// Close on backdrop click
+document.querySelectorAll('.modal-overlay').forEach(function(el){
+  el.addEventListener('click', function(e){ if(e.target===el) closeModal(el.id); });
+});
+
+// ── EMPLOYMENT TOGGLE (SHOWING MODAL) ─────────────────────────────
+function toggleShowingEmployment() {
+  var val = document.getElementById('s-employed').value;
+  document.getElementById('s-employment-details').style.display = val==='Yes' ? 'grid' : 'none';
+}
+
+// ── SUBMIT SHOWING REQUEST ────────────────────────────────────────
+async function submitShowing(e) {
+  e.preventDefault();
+  var btn = document.getElementById('s-submit-btn');
+  btn.disabled = true; btn.textContent = 'Sending...';
+
+  var firstName = document.getElementById('s-first').value.trim();
+  var lastName  = document.getElementById('s-last').value.trim();
+  var fullName  = firstName + ' ' + lastName;
+  var phone     = document.getElementById('s-phone').value.trim();
+  var email     = document.getElementById('s-email').value.trim();
+  var movein    = document.getElementById('s-movein').value;
+  var occupants = document.getElementById('s-occupants').value;
+  var pets      = document.getElementById('s-pets').value;
+  var employed  = document.getElementById('s-employed').value;
+  var empLen    = employed==='Yes' ? document.getElementById('s-emp-length').value : 'N/A';
+  var income    = employed==='Yes' ? (document.getElementById('s-income').value.trim()||'Not specified') : 'N/A';
+  var message   = document.getElementById('s-message').value.trim();
+
+  var prop = allProps.find(function(p){ return p.id===activeModalPropId; });
+  var propName = prop ? (prop.addr||prop.name) : (activeModalPropId||'Not specified');
+
+  var notes = [
+    'SHOWING REQUEST via listings.html',
+    'Property: '+propName,
+    'Move-in: '+(movein||'Not specified'),
+    'Occupants: '+occupants,
+    'Pets: '+pets,
+    'Employed: '+employed+(employed==='Yes'?' ('+empLen+')':''),
+    'Monthly income: '+income,
+    message ? 'Message: '+message : '',
+    'Submitted: '+new Date().toLocaleString()
+  ].filter(Boolean).join(' | ');
+
+  // Save to Supabase
+  try {
+    if(sbClient) {
+      await sbClient.from('waitlist').insert([{
+        name:fullName, phone:phone, email:email,
+        housing_type: prop ? prop.type : '',
+        property_id: activeModalPropId||null,
+        movein:movein, occupants:occupants, pets:pets,
+        status:'active', notes:notes, budget:0
+      }]);
+    }
+  } catch(err){}
+
+  // Email both
+  try {
+    var tpl = {
+      applicant_name: fullName+' [SHOWING REQUEST]',
+      applicant_email: email, applicant_phone: phone,
+      property_name: propName,
+      movein_date: movein||'Not specified',
+      occupants: occupants,
+      monthly_income: income,
+      employment: employed==='Yes' ? 'Employed — '+empLen : 'Not currently employed',
+      pets: pets, eviction:'N/A', criminal:'N/A',
+      notes: notes, submitted_at: new Date().toLocaleString()
+    };
+    await emailjs.send(EMAILJS_SVC, EMAILJS_TPL, Object.assign({},tpl,{to_email:'1ryanchristensen@gmail.com'}));
+    await emailjs.send(EMAILJS_SVC, EMAILJS_TPL, Object.assign({},tpl,{to_email:'brandyferber@gmail.com'}));
+  } catch(err){}
+
+  document.getElementById('showing-form').style.display = 'none';
+  document.getElementById('showing-success-msg').textContent =
+    'Thanks '+firstName+'! We got your showing request'+(propName!=='Not specified'?' for '+propName:'')+' and will reach out shortly. Call or text us at 253.223.4369.';
+  document.getElementById('showing-success').style.display = 'block';
+}
+
+// ── LIGHTBOX ──────────────────────────────────────────────────────
+function openLightbox(photos, idx) {
+  lbPhotos = photos; lbIdx = idx;
+  updateLightbox();
+  document.getElementById('lightbox').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function updateLightbox() {
+  document.getElementById('lb-img').src = lbPhotos[lbIdx];
+  document.getElementById('lb-counter').textContent = (lbIdx+1)+' / '+lbPhotos.length;
+}
+function lbPrev(e){ e.stopPropagation(); lbIdx=(lbIdx-1+lbPhotos.length)%lbPhotos.length; updateLightbox(); }
+function lbNext(e){ e.stopPropagation(); lbIdx=(lbIdx+1)%lbPhotos.length; updateLightbox(); }
+function closeLightbox(e){ if(e.target===document.getElementById('lightbox')){ document.getElementById('lightbox').classList.remove('open'); document.body.style.overflow=''; }}
+function closeLightboxBtn(){ document.getElementById('lightbox').classList.remove('open'); document.body.style.overflow=''; }
+document.addEventListener('keydown',function(e){ if(document.getElementById('lightbox').classList.contains('open')){ if(e.key==='ArrowLeft')lbPrev(e); if(e.key==='ArrowRight')lbNext(e); if(e.key==='Escape')closeLightboxBtn(); }});
+
+// ── FAQ TOGGLE ────────────────────────────────────────────────────
+function toggleFaq(el) {
+  var item = el.closest('.faq-item');
+  var wasOpen = item.classList.contains('open');
+  document.querySelectorAll('.faq-item.open').forEach(function(i){i.classList.remove('open');});
+  if(!wasOpen) item.classList.add('open');
+}
+
+// ── NAV SCROLL HIGHLIGHT ──────────────────────────────────────────
+window.addEventListener('scroll', function(){
+  var sections = ['listings','how-it-works','faq'];
+  var active = sections[0];
+  sections.forEach(function(id){
+    var el = document.getElementById(id);
+    if(el && window.scrollY >= el.offsetTop - 80) active = id;
+  });
+  document.querySelectorAll('.topbar-nav a').forEach(function(a){
+    a.classList.toggle('active', a.getAttribute('href')==='#'+active);
+  });
+});
+</script>
+</body>
+</html>
