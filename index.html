@@ -968,6 +968,15 @@ function skipSetup(){
           <select id="e-state"><option value="wa">Washington</option><option value="az">Arizona</option><option value="other">Other</option></select>
         </div>
       </div>
+      <div class="modal-section-title">Public listing (listings.html)</div>
+      <div class="f-group"><label style="display:flex;align-items:center;gap:8px;text-transform:none;font-size:13px;"><input type="checkbox" id="e-listed" style="width:auto;"> Show on public listings page <span style="color:var(--text3);font-size:11px;">(only appears while status is Vacant or Pending)</span></label></div>
+      <div class="f-group"><label>Listing description</label><textarea id="e-listing-desc" rows="3" placeholder="Level gravel pad, 30/50 amp, water + sewer, quiet street..."></textarea></div>
+      <div class="f-group"><label>Photos <span style="color:var(--text3);font-weight:400;">(first photo is the cover)</span></label>
+        <div id="e-photo-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin-bottom:8px;"></div>
+        <input type="file" id="e-photo-input" accept="image/*" multiple style="display:none;" onchange="handleListingPhotos(this)">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('e-photo-input').click()">+ Add photos</button>
+        <span id="e-photo-status" style="font-size:12px;color:var(--text3);margin-left:8px;"></span>
+      </div>
       <div class="modal-section-title">Tenant</div>
       <div class="grid-2">
         <div class="f-group"><label>Tenant name</label><input type="text" id="e-tenant" placeholder="Full name"></div>
@@ -1762,7 +1771,7 @@ function displayLabel(s){
 }
 function makeSite(p,o={}){
   return {id:p.id,name:p.name,addr:p.addr,type:p.type,state:p.state,
-    nickname:'',sortOrder:0,parcel:'',size:'',legalDesc:'',claudeLinks:'',mortgagePayments:[],propDocs:[],tenantPhone:'',tenantNotes:'',assessedValue:0,assessedYear:'',assessedHistory:[],ampUrl:'',atipUrl:'',loanAmt:0,loanTerm:0,loanRate:0,loanBalance:0,lender:'',purchasePrice:0,purchaseDate:'',currentValue:0,tenant:'(Vacant)',rent:p.type==='house'?1200:p.type==='land'?0:650,mortgage:0,paid:0,
+    nickname:'',sortOrder:0,parcel:'',size:'',legalDesc:'',claudeLinks:'',mortgagePayments:[],propDocs:[],tenantPhone:'',tenantNotes:'',listed:false,listingDesc:'',photos:[],assessedValue:0,assessedYear:'',assessedHistory:[],ampUrl:'',atipUrl:'',loanAmt:0,loanTerm:0,loanRate:0,loanBalance:0,lender:'',purchasePrice:0,purchaseDate:'',currentValue:0,tenant:'(Vacant)',rent:p.type==='house'?1200:p.type==='land'?0:650,mortgage:0,paid:0,
     start:'',end:'',term:'12',status:'vacant',lease:null,yard:'',
     taxAmt:0,tax1:'',tax2:'',taxNotes:'',tenantEmail:'',notes:[],...o};
 }
@@ -1806,7 +1815,7 @@ function init(){
     const d=JSON.parse(saved);
     payments=d.payments||[];bills=d.bills||[];notices=d.notices||[];
     // Merge saved sites with defaults to ensure new fields like tenantEmail exist
-    sites=(d.sites||[]).map(s=>({tenantEmail:'',sortOrder:0,parcel:'',size:'',legalDesc:'',claudeLinks:'',mortgagePayments:[],propDocs:[],tenantPhone:'',tenantNotes:'',assessedValue:0,assessedYear:'',assessedHistory:[],ampUrl:'',atipUrl:'',loanAmt:0,loanTerm:0,loanRate:0,loanBalance:0,lender:'',purchasePrice:0,purchaseDate:'',currentValue:0,depositAmt:0,depositDate:'',depositMethod:'',depositStatus:'held',depositResolvedDate:'',depositReason:'',...s}));
+    sites=(d.sites||[]).map(s=>({tenantEmail:'',sortOrder:0,parcel:'',size:'',legalDesc:'',claudeLinks:'',mortgagePayments:[],propDocs:[],tenantPhone:'',tenantNotes:'',listed:false,listingDesc:'',photos:[],assessedValue:0,assessedYear:'',assessedHistory:[],ampUrl:'',atipUrl:'',loanAmt:0,loanTerm:0,loanRate:0,loanBalance:0,lender:'',purchasePrice:0,purchaseDate:'',currentValue:0,depositAmt:0,depositDate:'',depositMethod:'',depositStatus:'held',depositResolvedDate:'',depositReason:'',...s}));
   }
   else defaultData();
   config=JSON.parse(localStorage.getItem(CK)||'{}');
@@ -1910,7 +1919,7 @@ async function loadFromSupabase(){
         depositAmt:parseFloat(r.deposit_amt)||0, depositDate:r.deposit_date||'',
         depositMethod:r.deposit_method||'', depositStatus:r.deposit_status||'held',
         depositResolvedDate:r.deposit_resolved_date||'', depositReason:r.deposit_reason||'',
-        nickname:r.nickname||'', tenant:r.tenant||'(Vacant)', tenantEmail:r.tenant_email||'', tenantPhone:r.tenant_phone||'', tenantNotes:r.tenant_notes||'',
+        nickname:r.nickname||'', tenant:r.tenant||'(Vacant)', tenantEmail:r.tenant_email||'', tenantPhone:r.tenant_phone||'', tenantNotes:r.tenant_notes||'', listed:!!r.listed, listingDesc:r.listing_desc||'', photos:Array.isArray(r.photos)?r.photos:[],
         rent:parseFloat(r.rent)||0, mortgage:parseFloat(r.mortgage)||0, paid:parseFloat(r.paid)||0,
         start:r.lease_start||'', end:r.lease_end||'', term:r.lease_term||'12',
         status:r.status||'vacant', lease:r.lease_file||null, yard:r.yard||'',
@@ -1989,7 +1998,7 @@ async function saveToSupabase(){
       deposit_amt: s.depositAmt||0, deposit_date: s.depositDate||null,
       deposit_method: s.depositMethod||'', deposit_status: s.depositStatus||'held',
       deposit_resolved_date: s.depositResolvedDate||null, deposit_reason: s.depositReason||'',
-      nickname: s.nickname||'', tenant: s.tenant, tenant_email: s.tenantEmail||'', tenant_phone: s.tenantPhone||'', tenant_notes: s.tenantNotes||'',
+      nickname: s.nickname||'', tenant: s.tenant, tenant_email: s.tenantEmail||'', tenant_phone: s.tenantPhone||'', tenant_notes: s.tenantNotes||'', listed: !!s.listed, listing_desc: s.listingDesc||'', photos: s.photos||[],
       rent: s.rent||0, mortgage: s.mortgage||0, paid: s.paid||0,
       lease_start: s.start||null, lease_end: s.end||null, lease_term: s.term||'12',
       status: s.status||'vacant', lease_file: s.lease||null, yard: s.yard||'',
@@ -2725,6 +2734,53 @@ function exportCSV(){
 }
 
 // ══ MODALS ══
+
+// ══ LISTING PHOTOS (Supabase Storage bucket: listing-photos) ══
+var editPhotos=[];
+function renderListingPhotos(){
+  const g=document.getElementById('e-photo-grid');
+  g.innerHTML=editPhotos.map((u,i)=>`<div style="position:relative;border:1px solid var(--border);border-radius:8px;overflow:hidden;aspect-ratio:1;">
+    <img src="${u}" style="width:100%;height:100%;object-fit:cover;">
+    ${i===0?'<span style="position:absolute;left:4px;top:4px;background:#2563eb;color:#fff;font-size:9px;font-weight:700;padding:2px 6px;border-radius:10px;">COVER</span>':`<button type="button" title="Make cover" onclick="makeCoverPhoto(${i})" style="position:absolute;left:4px;top:4px;background:rgba(0,0,0,.6);color:#fff;border:none;font-size:9px;padding:2px 6px;border-radius:10px;cursor:pointer;">Make cover</button>`}
+    <button type="button" title="Remove" onclick="removeListingPhoto(${i})" style="position:absolute;right:4px;top:4px;background:rgba(0,0,0,.6);color:#fff;border:none;width:20px;height:20px;border-radius:50%;cursor:pointer;line-height:1;">✕</button>
+  </div>`).join('');
+}
+function makeCoverPhoto(i){const [u]=editPhotos.splice(i,1);editPhotos.unshift(u);renderListingPhotos();}
+function removeListingPhoto(i){editPhotos.splice(i,1);renderListingPhotos();}
+function resizeImage(file,maxPx=1600){
+  return new Promise((res,rej)=>{
+    const img=new Image(),url=URL.createObjectURL(file);
+    img.onload=()=>{
+      const k=Math.min(1,maxPx/Math.max(img.width,img.height));
+      const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(b=>b?res(b):rej(new Error('resize failed')),'image/jpeg',0.85);
+    };
+    img.onerror=()=>rej(new Error('Could not read '+file.name));
+    img.src=url;
+  });
+}
+async function handleListingPhotos(input){
+  const files=Array.from(input.files||[]);input.value='';
+  if(!files.length||editIdx===null)return;
+  if(!supabaseClient){showToast('Not connected to Supabase.');return;}
+  const st=document.getElementById('e-photo-status');
+  const siteId=String(sites[editIdx].id).replace(/[^a-zA-Z0-9_-]/g,'_');
+  let ok=0;
+  for(let n=0;n<files.length;n++){
+    st.textContent=`Uploading ${n+1} of ${files.length}...`;
+    try{
+      const blob=await resizeImage(files[n]);
+      const path=`${siteId}/${Date.now()}-${n}.jpg`;
+      const {error}=await supabaseClient.storage.from('listing-photos').upload(path,blob,{contentType:'image/jpeg',upsert:false});
+      if(error)throw error;
+      editPhotos.push(supabaseClient.storage.from('listing-photos').getPublicUrl(path).data.publicUrl);
+      ok++;renderListingPhotos();
+    }catch(err){showToast('Upload failed: '+(err.message||err));break;}
+  }
+  st.textContent=ok?`${ok} uploaded — click Save to publish.`:'';
+}
 function openEditModal(i){
   editIdx=i;const s=sites[i];
   document.getElementById('edit-title').textContent=`Edit — ${s.nickname||s.name}`;
@@ -2763,6 +2819,11 @@ function openEditModal(i){
   document.getElementById('e-current-value').value=s.currentValue||'';
   document.getElementById('e-tenant').value=s.tenant!=='(Vacant)'?s.tenant:'';
   document.getElementById('e-email').value=s.tenantEmail||'';
+  document.getElementById('e-tenant-phone').value=s.tenantPhone||'';
+  document.getElementById('e-tenant-notes').value=s.tenantNotes||'';
+  document.getElementById('e-listed').checked=!!s.listed;
+  document.getElementById('e-listing-desc').value=s.listingDesc||'';
+  editPhotos=(s.photos||[]).slice();renderListingPhotos();
   document.getElementById('e-status').value=s.status;
   document.getElementById('e-rent').value=s.rent;
   document.getElementById('e-mortgage').value=s.mortgage||'';
@@ -2807,6 +2868,11 @@ function saveEdit(){
   s.currentValue=parseInt(document.getElementById('e-current-value').value)||0;
   s.tenant=document.getElementById('e-tenant').value.trim()||'(Vacant)';
   s.tenantEmail=document.getElementById('e-email').value.trim();
+  s.tenantPhone=document.getElementById('e-tenant-phone').value.trim();
+  s.tenantNotes=document.getElementById('e-tenant-notes').value.trim();
+  s.listed=document.getElementById('e-listed').checked;
+  s.listingDesc=document.getElementById('e-listing-desc').value.trim();
+  s.photos=editPhotos.slice();
   s.status=document.getElementById('e-status').value;
   s.rent=parseInt(document.getElementById('e-rent').value)||s.rent;
   s.mortgage=parseInt(document.getElementById('e-mortgage').value)||0;
@@ -3909,10 +3975,12 @@ function renderLoans() {
   // Paid off section
   var paid = loans.filter(function(l){ return l.status === 'paid' || l.status === 'forgiven' || l.status === 'defaulted'; });
   var paidTbody = document.getElementById('loans-paid-tbody');
+  var paidBody = document.getElementById('paid-loans-body');
   if(paidTbody){
     if(!paid.length){
       paidTbody.innerHTML = '<tr><td colspan="8" style="color:var(--text3);font-style:italic;padding:1rem;">No paid off loans yet.</td></tr>';
     } else {
+      if(paidBody) paidBody.style.display = 'block';
       paidTbody.innerHTML = paid.map(function(l){
         var realIdx = loans.indexOf(l);
         var totalPaid = (l.payments||[]).reduce(function(a,p){return a+p.amount;},0);
