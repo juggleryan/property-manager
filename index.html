@@ -196,6 +196,13 @@ button{font-family:var(--sans);}
 .modal-close:hover{background:var(--bg);color:var(--text);}
 .modal-body{padding:1.25rem 1.5rem;}
 .modal-footer{padding:1rem 1.5rem;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;}
+
+/* edit property page */
+.edit-panel{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:1rem;align-items:start;}
+.edit-card{margin-bottom:0;overflow:visible;}
+.edit-card-body{padding:14px 16px;}
+#edit-tabs{overflow-x:auto;white-space:nowrap;}
+.edit-savebar{position:sticky;bottom:0;display:flex;gap:8px;justify-content:flex-end;padding:12px 72px 12px 0;margin-top:1rem;background:linear-gradient(to top,var(--bg) 70%,transparent);z-index:5;}
 .modal-section-title{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin:1.25rem 0 .75rem;padding-top:1.25rem;border-top:1px solid var(--border);}
 .modal-section-title:first-child{margin-top:0;padding-top:0;border-top:none;}
 .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
@@ -673,6 +680,163 @@ function skipSetup(){
       </div>
 
       <!-- ── PAYMENTS ── -->
+      <!-- ── EDIT PROPERTY (full page) ── -->
+      <div class="page" id="page-prop-edit">
+        <div class="page-header">
+          <div class="page-header-left">
+            <button class="btn btn-sm btn-secondary" onclick="closeEditPage()" style="margin-bottom:8px;">← Back</button>
+            <h2 id="edit-title">Edit property</h2>
+            <p id="edit-sub"></p>
+          </div>
+          <div class="page-header-actions">
+            <span id="edit-dirty" style="font-size:12px;color:var(--amber,#d97706);align-self:center;display:none;">Unsaved changes</span>
+            <button class="btn btn-secondary" onclick="closeEditPage()">Cancel</button>
+            <button class="btn btn-primary" onclick="saveEdit()">Save changes</button>
+          </div>
+        </div>
+        <div class="tabs" id="edit-tabs">
+          <button class="tab active" onclick="editTab('details',this)">Details</button>
+          <button class="tab" onclick="editTab('listing',this)">Listing</button>
+          <button class="tab" onclick="editTab('tenant',this)">Tenant &amp; Lease</button>
+          <button class="tab" onclick="editTab('fin',this)">Financials</button>
+        </div>
+        <div class="edit-panel" id="ep-details" style="display:grid;">
+<div class="card edit-card"><div class="card-header"><div class="card-title">Property details</div></div><div class="edit-card-body">
+      <div class="f-group"><label>Property name</label><input type="text" id="e-name" placeholder="e.g. 166th Spanaway — Site 1"></div>
+      <div class="f-group"><label>Full address</label><input type="text" id="e-addr" placeholder="1512 101st St S, Tacoma WA 98444"></div>
+      <div class="f-group"><label>Nickname (optional)</label><input type="text" id="e-nickname" placeholder="e.g. The Corner Lot, Mike's Place..."></div>
+      <div class="grid-2">
+        <div class="f-group"><label>Property type</label>
+          <select id="e-type"><option value="rv">RV site</option><option value="house">House</option><option value="land">Land</option></select>
+        </div>
+        <div class="f-group"><label>State</label>
+          <select id="e-state"><option value="wa">Washington</option><option value="az">Arizona</option><option value="other">Other</option></select>
+        </div>
+      </div>
+      </div></div>
+<div class="card edit-card"><div class="card-header"><div class="card-title">Records &amp; links</div></div><div class="edit-card-body">      <div class="grid-2">
+        <div class="f-group"><label>Parcel number (APN)</label><input type="text" id="e-parcel" placeholder="e.g. 511-71-020J"></div>
+        <div class="f-group"><label>Property size</label><input type="text" id="e-size" placeholder="e.g. 0.25 acres, 1,200 sq ft, 40x80 ft lot"></div>
+      </div>
+      <div class="f-group"><label>Legal description</label><textarea id="e-legal-desc" rows="3" placeholder="e.g. LOT 4, BLOCK 12, SPANAWAY PARK DIVISION NO. 3..."></textarea></div>
+      <div class="grid-2">
+        <div class="f-group"><label>About My Property URL <span id="e-amp-link"></span></label><input type="url" id="e-amp-url" placeholder="https://..." oninput="updateUrlLink('e-amp-url','e-amp-link')"></div>
+        <div class="f-group"><label>ATIP URL (Assessor Treasurer) <span id="e-atip-link"></span></label><input type="url" id="e-atip-url" placeholder="https://..." oninput="updateUrlLink('e-atip-url','e-atip-link')"></div>
+      </div>
+      <div class="f-group"><label>Claude chat links (one per line)</label><textarea id="e-claude-links" rows="3" placeholder="https://claude.ai/chat/...&#10;https://claude.ai/chat/..."></textarea></div>
+</div></div>
+        </div>
+<div class="edit-panel" id="ep-listing" style="display:none;">
+<div class="card edit-card"><div class="card-header"><div class="card-title">Public listing</div></div><div class="edit-card-body">
+      <div class="f-group"><label style="display:flex;align-items:center;gap:8px;text-transform:none;font-size:13px;"><input type="checkbox" id="e-listed" style="width:auto;"> Show on public listings page <span style="color:var(--text3);font-size:11px;">(only appears while status is Vacant or Pending)</span></label></div>
+      <div class="grid-2" style="grid-template-columns:1fr 1fr 1fr;">
+        <div class="f-group"><label>Beds</label><input type="number" id="e-list-beds" min="0" step="1" placeholder="3"></div>
+        <div class="f-group"><label>Baths</label><input type="number" id="e-list-baths" min="0" step="0.5" placeholder="2"></div>
+        <div class="f-group"><label>Sq ft</label><input type="number" id="e-list-sqft" min="0" step="1" placeholder="1000"></div>
+      </div>
+      <div class="f-group"><label>Highlights (one per line)</label><textarea id="e-list-features" rows="4" placeholder="Attached one-car garage&#10;Large fenced back yard&#10;Newly remodeled&#10;Pets considered"></textarea></div>
+      <div class="f-group"><label>Listing description</label><textarea id="e-listing-desc" rows="3" placeholder="Level gravel pad, 30/50 amp, water + sewer, quiet street..."></textarea></div>
+      <div class="f-group"><label>Photos <span style="color:var(--text3);font-weight:400;">(first photo is the cover)</span></label>
+        <div id="e-photo-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin-bottom:8px;"></div>
+        <input type="file" id="e-photo-input" accept="image/*" multiple style="display:none;" onchange="handleListingPhotos(this)">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('e-photo-input').click()">+ Add photos</button>
+        <span id="e-photo-status" style="font-size:12px;color:var(--text3);margin-left:8px;"></span>
+      </div>
+      </div></div>
+        </div>
+        <div class="edit-panel" id="ep-tenant" style="display:none;">
+<div class="card edit-card"><div class="card-header"><div class="card-title">Tenant</div></div><div class="edit-card-body">
+      <div class="grid-2">
+        <div class="f-group"><label>Tenant name</label><input type="text" id="e-tenant" placeholder="Full name"></div>
+        <div class="f-group"><label>Tenant email (for receipts)</label><input type="email" id="e-email" placeholder="tenant@email.com"></div>
+        <div class="f-group"><label>Tenant phone</label><input type="tel" id="e-tenant-phone" placeholder="(253) 555-0000"></div>
+        <div class="f-group"><label>Status</label><select id="e-status"><option value="current">Current</option><option value="late">Late</option><option value="pending">Pending</option><option value="vacant">Vacant</option></select></div>
+      </div>
+      <div class="f-group"><label>Tenant notes</label><textarea id="e-tenant-notes" rows="2" placeholder="Emergency contact, vehicle info, special arrangements..."></textarea></div>
+      <div class="grid-2">
+        <div class="f-group"><label>Monthly rent ($)</label><input type="number" id="e-rent" min="0" step="1"></div>
+        <div class="f-group"><label>Mortgage payment ($)</label><input type="number" id="e-mortgage" min="0" step="1" placeholder="0"></div>
+      </div>
+      <div class="f-group"><label>Yard maintenance responsibility</label>
+        <select id="e-yard"><option value="">Not specified</option><option value="Tenant">Tenant</option><option value="Owner">Owner</option><option value="Shared">Shared</option><option value="HOA">HOA</option><option value="Management">Property management</option></select>
+      </div>
+      </div></div>
+<div class="card edit-card"><div class="card-header"><div class="card-title">Lease</div></div><div class="edit-card-body">
+      <div class="grid-3">
+        <div class="f-group"><label>Lease start</label><input type="date" id="e-start"></div>
+        <div class="f-group"><label>Lease end</label><input type="date" id="e-end"></div>
+        <div class="f-group"><label>Term</label><select id="e-term"><option value="12">12 months</option><option value="6">6 months</option><option value="24">24 months</option><option value="mtm">Month-to-month</option></select></div>
+      </div>
+      </div></div>
+<div class="card edit-card"><div class="card-header"><div class="card-title">Security deposit</div></div><div class="edit-card-body">
+      <div class="grid-2">
+        <div class="f-group"><label>Deposit amount ($)</label><input type="number" id="e-deposit-amt" min="0" step="1" placeholder="0"></div>
+        <div class="f-group"><label>Date collected</label><input type="date" id="e-deposit-date"></div>
+      </div>
+      <div class="grid-2">
+        <div class="f-group"><label>How collected</label>
+          <select id="e-deposit-method">
+            <option value="">Not collected yet</option>
+            <option value="Cash">Cash</option>
+            <option value="Zelle">Zelle</option>
+            <option value="Check">Check</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="f-group"><label>Deposit status</label>
+          <select id="e-deposit-status">
+            <option value="held">Held</option>
+            <option value="returned">Returned to tenant</option>
+            <option value="kept">Kept — partial or full</option>
+          </select>
+        </div>
+      </div>
+      <div class="f-group"><label>Date returned / kept</label><input type="date" id="e-deposit-resolved-date"></div>
+      <div class="f-group"><label>Reason kept / deductions (if applicable)</label>
+        <textarea id="e-deposit-reason" placeholder="e.g. Cleaning $150, carpet damage $200, unpaid rent $400..." rows="2"></textarea>
+      </div>
+      </div></div>
+        </div>
+        <div class="edit-panel" id="ep-fin" style="display:none;">
+<div class="card edit-card"><div class="card-header"><div class="card-title">Mortgage / loan</div></div><div class="edit-card-body">
+      <div class="grid-2">
+        <div class="f-group"><label>Loan amount ($)</label><input type="number" id="e-loan-amt" min="0" step="1" placeholder="0"></div>
+        <div class="f-group"><label>Loan term (years)</label><input type="number" id="e-loan-term" min="1" step="1" placeholder="e.g. 30"></div>
+      </div>
+      <div class="grid-2">
+        <div class="f-group"><label>Interest rate (%)</label><input type="number" id="e-loan-rate" min="0" step="0.01" placeholder="e.g. 6.5"></div>
+        <div class="f-group"><label>Current balance owed ($)</label><input type="number" id="e-loan-balance" min="0" step="1" placeholder="0"></div>
+      </div>
+      <div class="f-group"><label>Lender name</label><input type="text" id="e-lender" placeholder="e.g. Chase, Wells Fargo..."></div>
+      </div></div>
+<div class="card edit-card"><div class="card-header"><div class="card-title">Acquisition</div></div><div class="edit-card-body">
+      <div class="grid-3">
+        <div class="f-group"><label>Purchase date</label><input type="date" id="e-purchase-date"></div>
+        <div class="f-group"><label>Purchase price ($)</label><input type="number" id="e-purchase-price" min="0" step="1" placeholder="0"></div>
+        <div class="f-group"><label>Estimated current value ($)</label><input type="number" id="e-current-value" min="0" step="1" placeholder="0"></div>
+      </div>
+      <div class="grid-2">
+        <div class="f-group"><label>Assessed value ($)</label><input type="number" id="e-assessed-value" min="0" step="1" placeholder="0"></div>
+        <div class="f-group"><label>Assessment year</label><input type="number" id="e-assessed-year" min="2000" step="1" placeholder="e.g. 2024"></div>
+      </div>
+      <button class="btn btn-sm btn-secondary" type="button" onclick="addAssessedHistory()" style="margin-bottom:0.5rem;">+ Save to history</button>
+      <div id="e-assessed-history-list" style="margin-top:6px;"></div>
+      </div></div>
+<div class="card edit-card"><div class="card-header"><div class="card-title">Property taxes</div></div><div class="edit-card-body">
+      <div class="f-group"><label>Annual property tax amount ($)</label><input type="number" id="e-tax-amt" min="0" step="1" placeholder="0"></div>
+      <div class="grid-2">
+        <div class="f-group"><label>First half</label><select id="e-tax1"><option value="">Not paid</option><option value="paid">Paid</option><option value="included">Included in payment</option></select></div>
+        <div class="f-group"><label>Second half</label><select id="e-tax2"><option value="">Not paid</option><option value="paid">Paid</option><option value="included">Included in payment</option><option value="full">Full year paid</option></select></div>
+      </div>
+      <div class="f-group"><label>Property tax notes (other)</label><input type="text" id="e-tax-notes" placeholder="e.g. Paid via escrow, included in mortgage..."></div>
+</div></div>
+        </div>
+        <div class="edit-savebar">
+          <button class="btn btn-secondary" onclick="closeEditPage()">Cancel</button>
+          <button class="btn btn-primary" onclick="saveEdit()">Save changes</button>
+        </div>
+      </div>
+
       <div class="page" id="page-payments">
         <div class="page-header"><div class="page-header-left"><h2>Payment log</h2><p>All rent, fees, and deposits</p></div></div>
         <div class="card">
@@ -941,132 +1105,6 @@ function skipSetup(){
 
 <!-- ══ MODALS ══ -->
 
-<!-- EDIT PROPERTY -->
-<div class="overlay" id="edit-overlay">
-  <div class="modal" style="max-width:560px;">
-    <div class="modal-header"><h3 id="edit-title">Edit property</h3><button class="modal-close" onclick="closeModal('edit-overlay')">✕</button></div>
-    <div class="modal-body">
-      <div class="modal-section-title">Property details</div>
-      <div class="f-group"><label>Property name</label><input type="text" id="e-name" placeholder="e.g. 166th Spanaway — Site 1"></div>
-      <div class="f-group"><label>Full address</label><input type="text" id="e-addr" placeholder="1512 101st St S, Tacoma WA 98444"></div>
-      <div class="f-group"><label>Nickname (optional)</label><input type="text" id="e-nickname" placeholder="e.g. The Corner Lot, Mike's Place..."></div>
-      <div class="grid-2">
-        <div class="f-group"><label>Parcel number (APN)</label><input type="text" id="e-parcel" placeholder="e.g. 511-71-020J"></div>
-        <div class="f-group"><label>Property size</label><input type="text" id="e-size" placeholder="e.g. 0.25 acres, 1,200 sq ft, 40x80 ft lot"></div>
-      </div>
-      <div class="f-group"><label>Legal description</label><textarea id="e-legal-desc" rows="3" placeholder="e.g. LOT 4, BLOCK 12, SPANAWAY PARK DIVISION NO. 3..."></textarea></div>
-      <div class="grid-2">
-        <div class="f-group"><label>About My Property URL <span id="e-amp-link"></span></label><input type="url" id="e-amp-url" placeholder="https://..." oninput="updateUrlLink('e-amp-url','e-amp-link')"></div>
-        <div class="f-group"><label>ATIP URL (Assessor Treasurer) <span id="e-atip-link"></span></label><input type="url" id="e-atip-url" placeholder="https://..." oninput="updateUrlLink('e-atip-url','e-atip-link')"></div>
-      </div>
-      <div class="f-group"><label>Claude chat links (one per line)</label><textarea id="e-claude-links" rows="3" placeholder="https://claude.ai/chat/...&#10;https://claude.ai/chat/..."></textarea></div>
-      <div class="grid-2">
-        <div class="f-group"><label>Property type</label>
-          <select id="e-type"><option value="rv">RV site</option><option value="house">House</option><option value="land">Land</option></select>
-        </div>
-        <div class="f-group"><label>State</label>
-          <select id="e-state"><option value="wa">Washington</option><option value="az">Arizona</option><option value="other">Other</option></select>
-        </div>
-      </div>
-      <div class="modal-section-title">Public listing (listings.html)</div>
-      <div class="f-group"><label style="display:flex;align-items:center;gap:8px;text-transform:none;font-size:13px;"><input type="checkbox" id="e-listed" style="width:auto;"> Show on public listings page <span style="color:var(--text3);font-size:11px;">(only appears while status is Vacant or Pending)</span></label></div>
-      <div class="grid-2" style="grid-template-columns:1fr 1fr 1fr;">
-        <div class="f-group"><label>Beds</label><input type="number" id="e-list-beds" min="0" step="1" placeholder="3"></div>
-        <div class="f-group"><label>Baths</label><input type="number" id="e-list-baths" min="0" step="0.5" placeholder="2"></div>
-        <div class="f-group"><label>Sq ft</label><input type="number" id="e-list-sqft" min="0" step="1" placeholder="1000"></div>
-      </div>
-      <div class="f-group"><label>Highlights (one per line)</label><textarea id="e-list-features" rows="4" placeholder="Attached one-car garage&#10;Large fenced back yard&#10;Newly remodeled&#10;Pets considered"></textarea></div>
-      <div class="f-group"><label>Listing description</label><textarea id="e-listing-desc" rows="3" placeholder="Level gravel pad, 30/50 amp, water + sewer, quiet street..."></textarea></div>
-      <div class="f-group"><label>Photos <span style="color:var(--text3);font-weight:400;">(first photo is the cover)</span></label>
-        <div id="e-photo-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin-bottom:8px;"></div>
-        <input type="file" id="e-photo-input" accept="image/*" multiple style="display:none;" onchange="handleListingPhotos(this)">
-        <button type="button" class="btn btn-secondary" onclick="document.getElementById('e-photo-input').click()">+ Add photos</button>
-        <span id="e-photo-status" style="font-size:12px;color:var(--text3);margin-left:8px;"></span>
-      </div>
-      <div class="modal-section-title">Tenant</div>
-      <div class="grid-2">
-        <div class="f-group"><label>Tenant name</label><input type="text" id="e-tenant" placeholder="Full name"></div>
-        <div class="f-group"><label>Tenant email (for receipts)</label><input type="email" id="e-email" placeholder="tenant@email.com"></div>
-        <div class="f-group"><label>Tenant phone</label><input type="tel" id="e-tenant-phone" placeholder="(253) 555-0000"></div>
-        <div class="f-group"><label>Status</label><select id="e-status"><option value="current">Current</option><option value="late">Late</option><option value="pending">Pending</option><option value="vacant">Vacant</option></select></div>
-      </div>
-      <div class="f-group"><label>Tenant notes</label><textarea id="e-tenant-notes" rows="2" placeholder="Emergency contact, vehicle info, special arrangements..."></textarea></div>
-      <div class="grid-2">
-        <div class="f-group"><label>Monthly rent ($)</label><input type="number" id="e-rent" min="0" step="1"></div>
-        <div class="f-group"><label>Mortgage payment ($)</label><input type="number" id="e-mortgage" min="0" step="1" placeholder="0"></div>
-      </div>
-      <div class="f-group"><label>Yard maintenance responsibility</label>
-        <select id="e-yard"><option value="">Not specified</option><option value="Tenant">Tenant</option><option value="Owner">Owner</option><option value="Shared">Shared</option><option value="HOA">HOA</option><option value="Management">Property management</option></select>
-      </div>
-      <div class="modal-section-title">Security deposit</div>
-      <div class="grid-2">
-        <div class="f-group"><label>Deposit amount ($)</label><input type="number" id="e-deposit-amt" min="0" step="1" placeholder="0"></div>
-        <div class="f-group"><label>Date collected</label><input type="date" id="e-deposit-date"></div>
-      </div>
-      <div class="grid-2">
-        <div class="f-group"><label>How collected</label>
-          <select id="e-deposit-method">
-            <option value="">Not collected yet</option>
-            <option value="Cash">Cash</option>
-            <option value="Zelle">Zelle</option>
-            <option value="Check">Check</option>
-            <option value="Other">Other</option>
-          </select>
-        </div>
-        <div class="f-group"><label>Deposit status</label>
-          <select id="e-deposit-status">
-            <option value="held">Held</option>
-            <option value="returned">Returned to tenant</option>
-            <option value="kept">Kept — partial or full</option>
-          </select>
-        </div>
-      </div>
-      <div class="f-group"><label>Date returned / kept</label><input type="date" id="e-deposit-resolved-date"></div>
-      <div class="f-group"><label>Reason kept / deductions (if applicable)</label>
-        <textarea id="e-deposit-reason" placeholder="e.g. Cleaning $150, carpet damage $200, unpaid rent $400..." rows="2"></textarea>
-      </div>
-      <div class="modal-section-title">Mortgage / loan</div>
-      <div class="grid-2">
-        <div class="f-group"><label>Loan amount ($)</label><input type="number" id="e-loan-amt" min="0" step="1" placeholder="0"></div>
-        <div class="f-group"><label>Loan term (years)</label><input type="number" id="e-loan-term" min="1" step="1" placeholder="e.g. 30"></div>
-      </div>
-      <div class="grid-2">
-        <div class="f-group"><label>Interest rate (%)</label><input type="number" id="e-loan-rate" min="0" step="0.01" placeholder="e.g. 6.5"></div>
-        <div class="f-group"><label>Current balance owed ($)</label><input type="number" id="e-loan-balance" min="0" step="1" placeholder="0"></div>
-      </div>
-      <div class="f-group"><label>Lender name</label><input type="text" id="e-lender" placeholder="e.g. Chase, Wells Fargo..."></div>
-      <div class="modal-section-title">Acquisition</div>
-      <div class="grid-3">
-        <div class="f-group"><label>Purchase date</label><input type="date" id="e-purchase-date"></div>
-        <div class="f-group"><label>Purchase price ($)</label><input type="number" id="e-purchase-price" min="0" step="1" placeholder="0"></div>
-        <div class="f-group"><label>Estimated current value ($)</label><input type="number" id="e-current-value" min="0" step="1" placeholder="0"></div>
-      </div>
-      <div class="grid-2">
-        <div class="f-group"><label>Assessed value ($)</label><input type="number" id="e-assessed-value" min="0" step="1" placeholder="0"></div>
-        <div class="f-group"><label>Assessment year</label><input type="number" id="e-assessed-year" min="2000" step="1" placeholder="e.g. 2024"></div>
-      </div>
-      <button class="btn btn-sm btn-secondary" type="button" onclick="addAssessedHistory()" style="margin-bottom:0.5rem;">+ Save to history</button>
-      <div id="e-assessed-history-list" style="margin-top:6px;"></div>
-      <div class="modal-section-title">Lease</div>
-      <div class="grid-3">
-        <div class="f-group"><label>Lease start</label><input type="date" id="e-start"></div>
-        <div class="f-group"><label>Lease end</label><input type="date" id="e-end"></div>
-        <div class="f-group"><label>Term</label><select id="e-term"><option value="12">12 months</option><option value="6">6 months</option><option value="24">24 months</option><option value="mtm">Month-to-month</option></select></div>
-      </div>
-      <div class="modal-section-title">Property taxes</div>
-      <div class="f-group"><label>Annual property tax amount ($)</label><input type="number" id="e-tax-amt" min="0" step="1" placeholder="0"></div>
-      <div class="grid-2">
-        <div class="f-group"><label>First half</label><select id="e-tax1"><option value="">Not paid</option><option value="paid">Paid</option><option value="included">Included in payment</option></select></div>
-        <div class="f-group"><label>Second half</label><select id="e-tax2"><option value="">Not paid</option><option value="paid">Paid</option><option value="included">Included in payment</option><option value="full">Full year paid</option></select></div>
-      </div>
-      <div class="f-group"><label>Property tax notes (other)</label><input type="text" id="e-tax-notes" placeholder="e.g. Paid via escrow, included in mortgage..."></div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-secondary" onclick="closeModal('edit-overlay')">Cancel</button>
-      <button class="btn btn-primary" onclick="saveEdit()">Save changes</button>
-    </div>
-  </div>
-</div>
 
 <!-- ADD PAYMENT MODAL -->
 <div class="overlay" id="addpay-overlay">
@@ -1861,9 +1899,11 @@ function routeFromHash(){
   if(!hash || hash==='dashboard'){navTo('dashboard',null,true);return;}
   // Property detail
   if(hash.startsWith('property/')){
-    var propId = hash.replace('property/','');
+    var rest = hash.replace('property/','');
+    var isEdit = rest.endsWith('/edit');
+    var propId = isEdit ? rest.slice(0,-5) : rest;
     var idx = sites.findIndex(function(s){return s.id===propId;});
-    if(idx>=0){openDetail(idx);return;}
+    if(idx>=0){ if(isEdit){openEditModal(idx);} else {openDetail(idx);} return;}
   }
   // Standard pages
   var validPages = ['dashboard','payments','bills','leases','notices','pl','loans','all-props','documents','waitlist','screening'];
@@ -2751,8 +2791,8 @@ function renderListingPhotos(){
     <button type="button" title="Remove" onclick="removeListingPhoto(${i})" style="position:absolute;right:4px;top:4px;background:rgba(0,0,0,.6);color:#fff;border:none;width:20px;height:20px;border-radius:50%;cursor:pointer;line-height:1;">✕</button>
   </div>`).join('');
 }
-function makeCoverPhoto(i){const [u]=editPhotos.splice(i,1);editPhotos.unshift(u);renderListingPhotos();}
-function removeListingPhoto(i){editPhotos.splice(i,1);renderListingPhotos();}
+function makeCoverPhoto(i){const [u]=editPhotos.splice(i,1);editPhotos.unshift(u);renderListingPhotos();markEditDirty();}
+function removeListingPhoto(i){editPhotos.splice(i,1);renderListingPhotos();markEditDirty();}
 function resizeImage(file,maxPx=1600){
   return new Promise((res,rej)=>{
     const img=new Image(),url=URL.createObjectURL(file);
@@ -2782,12 +2822,14 @@ async function handleListingPhotos(input){
       const {error}=await supabaseClient.storage.from('listing-photos').upload(path,blob,{contentType:'image/jpeg',upsert:false});
       if(error)throw error;
       editPhotos.push(supabaseClient.storage.from('listing-photos').getPublicUrl(path).data.publicUrl);
-      ok++;renderListingPhotos();
+      ok++;renderListingPhotos();markEditDirty();
     }catch(err){showToast('Upload failed: '+(err.message||err));break;}
   }
   st.textContent=ok?`${ok} uploaded — click Save to publish.`:'';
 }
 function openEditModal(i){
+  const fromDetail=document.getElementById('page-prop-detail').classList.contains('active');
+  editReturn=fromDetail?'detail':'all-props';
   editIdx=i;const s=sites[i];
   document.getElementById('edit-title').textContent=`Edit — ${s.nickname||s.name}`;
   document.getElementById('e-name').value=s.name||'';
@@ -2845,8 +2887,28 @@ function openEditModal(i){
   document.getElementById('e-tax1').value=s.tax1||'';
   document.getElementById('e-tax2').value=s.tax2||'';
   document.getElementById('e-tax-notes').value=s.taxNotes||'';
-  document.getElementById('edit-overlay').classList.add('open');
+  document.getElementById('edit-sub').textContent=s.addr||'';
+  editDirty=false;document.getElementById('edit-dirty').style.display='none';
+  navTo('prop-edit',null,true);
+  suppressHashChange=true;window.location.hash='property/'+s.id+'/edit';
+  setTimeout(function(){suppressHashChange=false;},100);
+  editTab('details',document.querySelector('#edit-tabs .tab'));
+  window.scrollTo(0,0);
 }
+var editReturn='all-props',editDirty=false;
+function editTab(t,btn){
+  ['details','listing','tenant','fin'].forEach(x=>{const el=document.getElementById('ep-'+x);if(el)el.style.display=x===t?'grid':'none';});
+  document.querySelectorAll('#edit-tabs .tab').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+}
+function markEditDirty(){editDirty=true;const d=document.getElementById('edit-dirty');if(d)d.style.display='inline';}
+function closeEditPage(){
+  if(editDirty&&!confirm('Discard your unsaved changes?'))return;
+  editDirty=false;
+  if(editReturn==='detail'&&editIdx!==null)openDetail(editIdx);else navTo('all-props');
+}
+document.addEventListener('input',function(e){if(e.target.closest&&e.target.closest('#page-prop-edit'))markEditDirty();});
+document.addEventListener('change',function(e){if(e.target.closest&&e.target.closest('#page-prop-edit'))markEditDirty();});
 function saveEdit(){
   if(editIdx===null)return;const s=sites[editIdx];
   s.nickname=document.getElementById('e-nickname').value.trim();
@@ -2898,8 +2960,9 @@ function saveEdit(){
   s.tax1=document.getElementById('e-tax1').value;
   s.tax2=document.getElementById('e-tax2').value;
   s.taxNotes=document.getElementById('e-tax-notes').value.trim();
-  closeModal('edit-overlay');autoSave();render();
-  if(detailIdx===editIdx)renderDetailOverview(editIdx);
+  autoSave();render();
+  editDirty=false;
+  if(editReturn==='detail')openDetail(editIdx);else navTo('all-props');
   showToast('Property updated.');
 }
 function openAddPayModal(idx=null){
