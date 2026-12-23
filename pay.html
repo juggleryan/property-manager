@@ -274,7 +274,7 @@ window.addEventListener('DOMContentLoaded', function() {
 async function loadProperties() {
   if(!sbClient) return;
   try {
-    var r = await sbClient.from('sites').select('id,name,addr,type,nickname,tenant,rent,mortgage,status,state').order('sort_order');
+    var r = await sbClient.from('sites').select('id,name,addr,type,nickname,tenant,rent,status,state').order('sort_order');
     if(r.data) {
       sites = r.data.filter(function(s){ return s.status !== 'vacant' && s.state !== 'az' && s.type !== 'land' && s.tenant; });
       var sel = document.getElementById('property-select');

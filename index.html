@@ -386,35 +386,58 @@ var SUPABASE_KEY='sb_publishable_ajHlDgE9q7myl0EF84MYVQ_CDz3uoFv';
 function isAuthed(){var auth=JSON.parse(localStorage.getItem(PK)||'null');if(!auth)return false;if(Date.now()-auth.ts>12*60*60*1000){localStorage.removeItem(PK);return false;}return true;}
 function setAuthed(){localStorage.setItem(PK,JSON.stringify({ts:Date.now()}));}
 function clearAuthed(){localStorage.removeItem(PK);}
-// Early auth function — defined before main script to prevent "not defined" errors
-function checkPw(){
+// Shared Supabase client. The signed-in owner's session is stored by
+// supabase-js and sent with every request, so database rules can tell the
+// owner apart from the public website.
+var _sb=null;
+function getSb(){
+  if(!_sb && window.supabase) _sb=window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  return _sb;
+}
+function launchWhenReady(){
+  document.getElementById('auth-screen').style.display='none';
+  var attempts=0;
+  var tryLaunch=function(){
+    if(typeof launchApp==='function'){launchApp();}
+    else if(attempts++<50){setTimeout(tryLaunch,100);}
+  };
+  tryLaunch();
+}
+// Sign in with the owner's Supabase Auth account (email + password)
+async function checkPw(){
   var userEl=document.getElementById('pw-user');
   var inputEl=document.getElementById('pw-input');
   var errEl=document.getElementById('pw-error');
-  if(!userEl||!inputEl){
-    if(errEl){errEl.textContent='Error: form fields missing. Please hard refresh.';errEl.style.display='block';}
-    return;
-  }
-  var user=userEl.value.trim().toLowerCase();
-  var input=inputEl.value;
-  if(user==='rcadmin'&&input==='juggleryan2026!'){
+  var btn=document.getElementById('pw-btn');
+  var showErr=function(m){if(errEl){errEl.textContent=m;errEl.style.display='block';}};
+  var email=(userEl.value||'').trim();
+  var password=inputEl.value||'';
+  if(!email||!password){showErr('Enter your email and password.');return;}
+  var sb=getSb();
+  if(!sb){showErr('Could not load the sign-in service. Check your connection and hard refresh.');return;}
+  if(btn){btn.disabled=true;btn.textContent='Signing in…';}
+  try{
+    var res=await sb.auth.signInWithPassword({email:email,password:password});
+    if(res.error) throw res.error;
+    localStorage.removeItem('pm_demo');
     setAuthed();
-    document.getElementById('pw-card').style.display='none';
     if(errEl)errEl.style.display='none';
-    // Always launch app — Supabase handles auth, no Google setup needed
-    document.getElementById('auth-screen').style.display='none';
-    var attempts=0;
-    var tryLaunch=function(){
-      if(typeof launchApp==='function'){launchApp();}
-      else if(attempts++<50){setTimeout(tryLaunch,100);}
-    };
-    tryLaunch();
-  } else {
-    if(errEl){errEl.textContent='Incorrect username or password.';errEl.style.display='block';}
-    inputEl.value='';
-    userEl.value='';
-    userEl.focus();
+    launchWhenReady();
+  }catch(e){
+    showErr(/invalid/i.test(e.message||'')?'Incorrect email or password.':('Sign-in failed: '+(e.message||e)));
+    inputEl.value='';inputEl.focus();
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent='Sign in';}
   }
+}
+async function sendPasswordReset(){
+  var email=(document.getElementById('pw-user').value||'').trim();
+  var errEl=document.getElementById('pw-error');
+  if(!email){errEl.textContent='Type your email above first, then click "Forgot password?".';errEl.style.display='block';return;}
+  var sb=getSb(); if(!sb)return;
+  var r=await sb.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
+  errEl.textContent=r.error?('Could not send reset email: '+r.error.message):'If that email has an account, a reset link is on its way.';
+  errEl.style.display='block';
 }
 
 function connectGoogle(){
@@ -459,10 +482,11 @@ function skipSetup(){
     <div class="auth-logo">🏠</div>
     <h1>Property Manager</h1>
     <p>Sign in to access your portfolio dashboard.</p>
-    <div class="f-group"><label>Username</label><input type="text" id="pw-user" placeholder="Username" onkeydown="if(event.key==='Enter')checkPw()"></div>
-    <div class="f-group"><label>Password</label><input type="password" id="pw-input" placeholder="Password" onkeydown="if(event.key==='Enter')checkPw()"></div>
+    <div class="f-group"><label>Email</label><input type="email" id="pw-user" placeholder="you@example.com" autocomplete="username" onkeydown="if(event.key==='Enter')checkPw()"></div>
+    <div class="f-group"><label>Password</label><input type="password" id="pw-input" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==='Enter')checkPw()"></div>
     <div id="pw-error">Incorrect password. Please try again.</div>
-    <button class="btn btn-primary btn-block" onclick="checkPw()">Sign in</button>
+    <button class="btn btn-primary btn-block" id="pw-btn" onclick="checkPw()">Sign in</button>
+    <p style="text-align:center;margin-top:10px;font-size:12.5px;"><a href="#" onclick="sendPasswordReset();return false;">Forgot password?</a> · <a href="#" onclick="demoModeEarly();return false;">Demo mode</a></p>
     <p class="auth-note">Authorized access only · manageproperties.netlify.app</p>
   </div>
   <div class="auth-card" id="setup-card" style="display:none;max-width:420px;">
@@ -1757,7 +1781,7 @@ function skipSetup(){
 
       <div class="modal-section-title">Account</div>
       <div style="font-size:12px;color:var(--text2);line-height:1.8;">
-        <div><strong>Username:</strong> rcadmin</div>
+        <div><strong>Signed in as:</strong> <span id="acct-email">—</span></div>
         <div><strong>GitHub repo:</strong> <a href="https://github.com/juggleryan/property-manager" target="_blank" style="color:var(--blue);">juggleryan/property-manager</a></div>
         <div><strong>Live URL:</strong> <a href="https://manageproperties.netlify.app" target="_blank" style="color:var(--blue);">manageproperties.netlify.app</a></div>
       </div>
@@ -1790,7 +1814,7 @@ function initSupabase() {
       showToast('Supabase library not loaded. Try hard refresh.');
       return false;
     }
-    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    supabaseClient = getSb();
     console.log('[Supabase] client created:', !!supabaseClient);
     supabaseReady = true;
     setSyncStatus('ok');
@@ -1866,7 +1890,7 @@ function defaultData(){
 // checkPw moved to early script
 
 function demoMode(){localStorage.setItem(DMK,'1');isDemoMode=true;document.getElementById('auth-screen').style.display='none';launchApp();}
-function signOut(){localStorage.removeItem(DMK);localStorage.removeItem(CK);clearAuthed();if(accessToken&&window.google)google.accounts.oauth2.revoke(accessToken,()=>{});location.reload();}
+async function signOut(){try{var sb=getSb();if(sb)await sb.auth.signOut();}catch(e){}localStorage.removeItem(DMK);localStorage.removeItem(CK);clearAuthed();if(accessToken&&window.google)google.accounts.oauth2.revoke(accessToken,()=>{});location.reload();}
 
 function init(){
   const saved=localStorage.getItem(DK);
@@ -1879,10 +1903,30 @@ function init(){
   else defaultData();
   config=JSON.parse(localStorage.getItem(CK)||'{}');
   isDemoMode=localStorage.getItem(DMK)==='1';
-  if(isAuthed()){
+  if(isDemoMode){
     document.getElementById('auth-screen').style.display='none';
     launchApp();
+    return;
   }
+  var sb=getSb();
+  if(!sb) return;
+  sb.auth.getSession().then(function(r){
+    if(r.data && r.data.session){
+      setAuthed();
+      var ae=document.getElementById('acct-email'); if(ae) ae.textContent=r.data.session.user.email||'';
+      document.getElementById('auth-screen').style.display='none';
+      launchApp();
+    } else {
+      clearAuthed();
+    }
+  });
+  // Arriving from a password-reset email: let the owner pick a new password
+  sb.auth.onAuthStateChange(function(event){
+    if(event==='PASSWORD_RECOVERY'){
+      var pw=prompt('Choose a new password for the dashboard (at least 8 characters):');
+      if(pw&&pw.length>=8) sb.auth.updateUser({password:pw}).then(function(u){alert(u.error?('Could not update password: '+u.error.message):'Password updated.');});
+    }
+  });
 }
 
 function launchApp(){
