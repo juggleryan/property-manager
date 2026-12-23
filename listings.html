@@ -598,7 +598,7 @@ async function loadProperties() {
   if(!sbClient){ renderProps([]); return; }
   try {
     var r = await sbClient.from('public_listings')
-      .select('id,name,addr,type,rent,status,photos,description,beds,baths,sqft,features')
+      .select('*')
       .order('name',{ascending:true});
     if(r.error || !r.data){ console.error(r.error); renderProps([]); return; }
     allProps = r.data;
@@ -649,6 +649,12 @@ function buildCard(p) {
   if(p.beds!=null && p.beds!=='') tiles.push(tile(p.beds,'Beds'));
   if(p.baths!=null && p.baths!=='') tiles.push(tile(p.baths,'Baths'));
   if(p.sqft) tiles.push(tile(Number(p.sqft).toLocaleString(),'Sq ft'));
+  // Move-in terms strip: deposit + lease term (lease defaults to 12+ months)
+  var lease = p.lease_term || '12+ months';
+  var termItems = [];
+  if(p.deposit!=null && p.deposit!=='' && Number(p.deposit)>0) termItems.push(['💰','$'+Number(p.deposit).toLocaleString(),'Deposit']);
+  termItems.push(['📅',String(lease).replace(/</g,'&lt;'),'Lease']);
+  var termsHtml = '<div style="display:flex;gap:8px;margin:0 0 12px;">'+termItems.map(function(t){ return '<div style="flex:1;display:flex;align-items:center;gap:8px;padding:9px 10px;background:var(--amber-bg);border:1px solid #fcd9a0;border-radius:10px;"><span style="font-size:18px;line-height:1;">'+t[0]+'</span><div><div style="font-size:14.5px;font-weight:800;color:var(--text);line-height:1.15;">'+t[1]+'</div><div style="font-size:10.5px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;">'+t[2]+'</div></div></div>'; }).join('')+'</div>';
   var specHtml = tiles.length ? '<div style="display:flex;gap:8px;margin:4px 0 12px;">'+tiles.join('')+'</div>' : '';
   var chipHtml = '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;">'+chips.map(function(c){ return '<span style="background:var(--green-bg);border:1px solid var(--green-border);color:#166534;font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:30px;">'+c+'</span>'; }).join('')+'</div>';
   return '<div class="prop-card" data-type="'+p.type+'">'
@@ -658,6 +664,7 @@ function buildCard(p) {
     + '<div class="prop-addr">📍 '+(p.addr||'Pierce County, WA')+'</div>'
     + (p.rent ? '<div class="prop-price">$'+p.rent.toLocaleString()+'<span>/mo</span></div>' : '<div class="prop-price" style="font-size:16px;color:var(--text2);">Contact for pricing</div>')
     + specHtml
+    + termsHtml
     + chipHtml
     + (p.description ? '<div style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:6px;">'+String(p.description).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\r?\n/g,'<br>')+'</div>' : '')
     + '<div class="prop-actions">'
