@@ -659,7 +659,7 @@ function buildCard(p) {
     + (p.rent ? '<div class="prop-price">$'+p.rent.toLocaleString()+'<span>/mo</span></div>' : '<div class="prop-price" style="font-size:16px;color:var(--text2);">Contact for pricing</div>')
     + specHtml
     + chipHtml
-    + (p.description ? '<div style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:6px;">'+p.description+'</div>' : '')
+    + (p.description ? '<div style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:6px;">'+String(p.description).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\r?\n/g,'<br>')+'</div>' : '')
     + '<div class="prop-actions">'
     + '<button class="prop-btn prop-btn-primary" onclick="openShowing(\''+p.id+'\')">📅 Request Showing</button>'
     + '<button class="prop-btn prop-btn-secondary" onclick="openApply(\''+p.id+'\')">📝 Apply</button>'

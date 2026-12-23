@@ -736,7 +736,17 @@ function skipSetup(){
         <div class="f-group"><label>Sq ft</label><input type="number" id="e-list-sqft" min="0" step="1" placeholder="1000"></div>
       </div>
       <div class="f-group"><label>Highlights (one per line)</label><textarea id="e-list-features" rows="4" placeholder="Attached one-car garage&#10;Large fenced back yard&#10;Newly remodeled&#10;Pets considered"></textarea></div>
-      <div class="f-group"><label>Listing description</label><textarea id="e-listing-desc" rows="3" placeholder="Level gravel pad, 30/50 amp, water + sewer, quiet street..."></textarea></div>
+      <div class="f-group">
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span>Listing description</span>
+          <span style="display:flex;align-items:center;gap:8px;text-transform:none;">
+            <a href="#" onclick="aiSetKey();return false;" style="font-size:11px;color:var(--text3);font-weight:400;">AI key</a>
+            <button type="button" class="btn btn-xs btn-primary" id="ai-desc-btn" onclick="aiWriteListing()">✨ Write with AI</button>
+          </span>
+        </label>
+        <textarea id="e-listing-desc" rows="6" placeholder="Level gravel pad, 30/50 amp, water + sewer, quiet street..."></textarea>
+        <div id="ai-desc-status" style="font-size:11.5px;color:var(--text3);margin-top:4px;">Tip: fill in beds, baths, sq ft, rent and highlights first. Anything you type here is used as notes for the AI. Review the draft before saving.</div>
+      </div>
       <div class="f-group"><label>Photos <span style="color:var(--text3);font-weight:400;">(first photo is the cover)</span></label>
         <div id="e-photo-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin-bottom:8px;"></div>
         <input type="file" id="e-photo-input" accept="image/*" multiple style="display:none;" onchange="handleListingPhotos(this)">
@@ -3114,6 +3124,98 @@ function saveNewProp(){
   // Update occupancy count
   document.getElementById('nb-all').textContent=sites.length;
   showToast(`"${displayName(newSite)}" added successfully.`);
+}
+
+// AI LISTING WRITER — drafts a public listing description with Claude from the
+// property details in the edit form. The Anthropic API key is stored only in
+// this browser's localStorage (never in the repo or the database).
+var AI_KEY_LS='pm_anthropic_key';
+var AI_MODEL='claude-opus-5-6';
+var anthropicSdk=null;
+function aiSetKey(){
+  var cur=localStorage.getItem(AI_KEY_LS)||'';
+  var k=prompt('Paste your Anthropic API key (starts with sk-ant-). It is saved only in this browser.\nLeave blank and press OK to remove it.', cur?'••••••••'+cur.slice(-4):'');
+  if(k===null)return null;
+  k=k.trim();
+  if(k.startsWith('••••'))return cur;
+  if(!k){localStorage.removeItem(AI_KEY_LS);showToast('AI key removed.');return null;}
+  localStorage.setItem(AI_KEY_LS,k);showToast('AI key saved in this browser.');
+  return k;
+}
+async function aiClient(){
+  var key=localStorage.getItem(AI_KEY_LS)||aiSetKey();
+  if(!key)return null;
+  if(!anthropicSdk)anthropicSdk=(await import('https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk/+esm')).default;
+  return new anthropicSdk({apiKey:key,dangerouslyAllowBrowser:true});
+}
+function aiListingFacts(){
+  var v=function(id){var el=document.getElementById(id);return el?String(el.value||'').trim():'';};
+  var typeLbl={rv:'RV site',house:'House',land:'Land'}[v('e-type')]||v('e-type');
+  var f=[];
+  f.push('Property type: '+typeLbl);
+  if(v('e-name'))f.push('Listing name: '+v('e-name'));
+  if(v('e-addr'))f.push('Address / area: '+v('e-addr'));
+  if(v('e-rent'))f.push('Monthly rent: $'+Number(v('e-rent')).toLocaleString());
+  if(v('e-list-beds'))f.push('Bedrooms: '+v('e-list-beds'));
+  if(v('e-list-baths'))f.push('Bathrooms: '+v('e-list-baths'));
+  if(v('e-list-sqft'))f.push('Square feet: '+Number(v('e-list-sqft')).toLocaleString());
+  if(v('e-size'))f.push('Lot / site size: '+v('e-size'));
+  if(v('e-yard'))f.push('Yard maintained by: '+v('e-yard'));
+  if(v('e-type')==='rv')f.push('Hookups: 30 & 50 amp power, water, sewer');
+  if(v('e-list-features'))f.push('Highlights:\n- '+v('e-list-features').split(/\r?\n/).map(function(x){return x.trim();}).filter(Boolean).join('\n- '));
+  if(v('e-listing-desc'))f.push('Owner notes / current description (use as source facts):\n'+v('e-listing-desc'));
+  return f.join('\n');
+}
+var AI_SYSTEM=['You write rental listing descriptions for a small, owner-operated property manager in Pierce County, Washington (and occasionally Arizona).',
+'Goal: an easy-to-read description that turns website visitors into showing requests and applications.',
+'',
+'Format (plain text only, no markdown, no asterisks, no hashtags, no emoji):',
+'- First line: a short, specific headline (under 12 words) leading with the strongest selling point.',
+'- Then 2 short paragraphs (2-3 sentences each): what the home or site is and the space/layout; then the best features and the setting.',
+'- Then a line starting with "Highlights:" followed by 3-5 short items separated by " · ".',
+'- End with one clear call to action inviting the reader to request a showing or apply online on this page.',
+'- 90-150 words total. Short sentences. Friendly, confident, concrete.',
+'',
+'Rules:',
+'- Use only the facts provided. Never invent amenities, appliances, schools, distances, utilities, pet policies, move-in specials or prices. If a fact is missing, leave it out.',
+'- Follow US Fair Housing rules: describe the property, not the ideal tenant. Do not mention or imply preferences or limits about race, color, religion, sex, disability, familial status (e.g. no "perfect for families", "ideal for singles/couples", "no kids", "adults only"), national origin, age, or source of income. Avoid words like "exclusive", "safe neighborhood", or "walking distance" phrased as an ability requirement.',
+'- Do not include the full street address or phone numbers; the page shows those already.',
+'- Output only the description text.'].join('\n');
+async function aiWriteListing(){
+  var btn=document.getElementById('ai-desc-btn');
+  var status=document.getElementById('ai-desc-status');
+  var ta=document.getElementById('e-listing-desc');
+  var client;
+  try{client=await aiClient();}catch(e){status.textContent='Could not load the AI library: '+e.message;return;}
+  if(!client)return;
+  var prev=ta.value;
+  btn.disabled=true;btn.textContent='✨ Writing…';
+  status.textContent='Writing a draft from the property details…';
+  try{
+    var resp=await client.beta.messages.create({
+      model:AI_MODEL,
+      max_tokens:4000,
+      betas:['server-side-fallback-2026-07-01'],
+      fallbacks:'default',
+      output_config:{effort:'medium'},
+      system:AI_SYSTEM,
+      messages:[{role:'user',content:'Write the listing description from these property details:\n\n'+aiListingFacts()}]
+    });
+    if(resp.stop_reason==='refusal'){status.textContent='The AI declined to write this one. Try editing the notes and retry.';return;}
+    var text=(resp.content||[]).filter(function(b){return b.type==='text';}).map(function(b){return b.text;}).join('').trim();
+    if(!text){status.textContent='No text came back. Please try again.';return;}
+    ta.value=text;
+    if(typeof markEditDirty==='function')markEditDirty();
+    status.innerHTML='Draft ready. Review it, then click Save. <a href="#" id="ai-undo">Undo</a>';
+    document.getElementById('ai-undo').onclick=function(e){e.preventDefault();ta.value=prev;status.textContent='Restored your previous description.';};
+  }catch(e){
+    var msg=(e&&e.message)||String(e);
+    if(e&&e.status===401){localStorage.removeItem(AI_KEY_LS);msg='That API key was rejected. Click "AI key" to enter a valid one.';}
+    else if(e&&e.status===429)msg='Rate limit reached. Wait a minute and try again.';
+    status.textContent='AI error: '+msg;
+  }finally{
+    btn.disabled=false;btn.textContent='✨ Write with AI';
+  }
 }
 
 // CLONE PROPERTY — copies property facts + listing details (beds, baths, sq ft,
