@@ -109,6 +109,14 @@ img{max-width:100%;display:block;}
 .prop-btn-secondary{background:var(--bg);color:var(--text);border:1.5px solid var(--border);}
 .prop-btn-secondary:hover{border-color:var(--blue);color:var(--blue);}
 .prop-no-results{text-align:center;padding:60px 20px;color:var(--text3);}
+.prop-desc-wrap{margin-bottom:6px;}
+.prop-desc{font-size:13px;color:var(--text2);line-height:1.6;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;}
+.prop-desc-full{display:none;font-size:13px;color:var(--text2);line-height:1.6;}
+.prop-desc-wrap.open .prop-desc{display:none;}
+.prop-desc-wrap.open .prop-desc-full{display:block;}
+.prop-desc-toggle{display:none;background:none;border:none;padding:4px 0 0;font-size:12.5px;font-weight:600;color:var(--blue);cursor:pointer;}
+.prop-desc-toggle:hover{text-decoration:underline;}
+.prop-desc-wrap.clamped .prop-desc-toggle,.prop-desc-wrap.open .prop-desc-toggle{display:inline-block;}
 .prop-no-results p{font-size:15px;margin-top:8px;}
 
 /* ── PHOTO LIGHTBOX ───────────────────────────────────────────── */
@@ -615,6 +623,7 @@ function renderProps(list) {
     return;
   }
   grid.innerHTML = list.map(function(p){ return buildCard(p); }).join('');
+  markClampedDescs();
 }
 
 function buildCard(p) {
@@ -666,13 +675,39 @@ function buildCard(p) {
     + specHtml
     + termsHtml
     + chipHtml
-    + (p.description ? '<div style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:6px;">'+String(p.description).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\r?\n/g,'<br>')+'</div>' : '')
+    + (p.description ? descHtml(p.description) : '')
     + '<div class="prop-actions">'
     + '<button class="prop-btn prop-btn-primary" onclick="openShowing(\''+p.id+'\')">📅 Request Showing</button>'
     + '<button class="prop-btn prop-btn-secondary" onclick="openApply(\''+p.id+'\')">📝 Apply</button>'
     + '</div>'
     + '</div></div>';
 }
+
+// ── DESCRIPTION COLLAPSE ─────────────────────────────────────────
+// Descriptions show 3 lines; "Read more" appears only when there's more to read.
+function escHtml(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function descHtml(text){
+  var full = escHtml(text).replace(/\r?\n/g,'<br>');
+  // Collapsed preview: paragraphs joined into one flowing line; a line with no
+  // ending punctuation (like a headline) gets a dash so it doesn't run on.
+  var parts = String(text).split(/\s*\r?\n\s*/).map(function(x){ return x.replace(/\s{2,}/g,' ').trim(); }).filter(Boolean);
+  var preview = escHtml(parts.reduce(function(acc,x){ return !acc ? x : acc + (/[.!?:;,]$/.test(acc) ? ' ' : ' — ') + x; }, ''));
+  return '<div class="prop-desc-wrap"><div class="prop-desc">'+preview+'</div><div class="prop-desc-full">'+full+'</div>'
+    + '<button type="button" class="prop-desc-toggle" onclick="toggleDesc(this)" aria-expanded="false">Read more ▾</button></div>';
+}
+function markClampedDescs(){
+  document.querySelectorAll('.prop-desc-wrap:not(.open)').forEach(function(w){
+    var d=w.querySelector('.prop-desc');
+    w.classList.toggle('clamped', d.scrollHeight > d.clientHeight + 1);
+  });
+}
+function toggleDesc(btn){
+  var w=btn.parentElement, open=!w.classList.contains('open');
+  w.classList.toggle('open', open);
+  btn.textContent = open ? 'Show less ▴' : 'Read more ▾';
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+window.addEventListener('resize', function(){ clearTimeout(window._descT); window._descT=setTimeout(markClampedDescs,150); });
 
 // ── FILTER ────────────────────────────────────────────────────────
 function filterProps(type, btn) {
