@@ -627,6 +627,7 @@ function skipSetup(){
               </button>
             </div>
             <button class="btn btn-sm btn-secondary" onclick="openEditModal(detailIdx)">Edit property</button>
+            <button class="btn btn-sm btn-secondary" onclick="cloneProp(detailIdx)" title="Make a copy of this property with the same details and listing">Clone</button>
             <button class="btn btn-sm btn-primary" onclick="openAddPayModal(detailIdx)">+ Log payment</button>
           </div>
         </div>
@@ -2393,6 +2394,7 @@ function propRow(s,idx,mini=false){
     <td onclick="event.stopPropagation()">
       <div class="row-actions">
         <button class="btn btn-xs btn-secondary" onclick="openEditModal(${idx})">Edit</button>
+        <button class="btn btn-xs btn-secondary" onclick="cloneProp(${idx})" title="Clone property">Clone</button>
         <button class="btn btn-xs btn-secondary" onclick="markPaid(${idx})">Paid</button>
         <button class="btn btn-xs btn-danger" onclick="logLate(${idx})">Late</button>
       </div>
@@ -3112,6 +3114,45 @@ function saveNewProp(){
   // Update occupancy count
   document.getElementById('nb-all').textContent=sites.length;
   showToast(`"${displayName(newSite)}" added successfully.`);
+}
+
+// CLONE PROPERTY — copies property facts + listing details (beds, baths, sq ft,
+// highlights, description, photos, rent), but starts with no tenant, payments,
+// lease, deposit, loan, notes or documents. The copy is left unlisted until edited.
+function nextCloneName(name){
+  name=name||'Property';
+  const m=name.match(/^(.*?)(\d+)(\D*)$/);
+  let cand=m?m[1]+(parseInt(m[2],10)+1)+m[3]:name+' (copy)';
+  const taken=new Set(sites.map(x=>(x.name||'').toLowerCase()));
+  let n=2;
+  while(taken.has(cand.toLowerCase())){cand=(m?m[1]+(parseInt(m[2],10)+n)+m[3]:name+' (copy '+n+')');n++;}
+  return cand;
+}
+function cloneProp(idx){
+  const src=sites[idx];
+  if(!src)return;
+  const copy=JSON.parse(JSON.stringify(src));
+  Object.assign(copy,{
+    id:'prop_'+Date.now(),
+    name:nextCloneName(src.name),
+    nickname:'',
+    tenant:'(Vacant)',tenantEmail:'',tenantPhone:'',tenantNotes:'',
+    status:'vacant',paid:0,start:'',end:'',lease:null,
+    depositAmt:0,depositDate:'',depositMethod:'',depositStatus:'held',depositResolvedDate:'',depositReason:'',
+    loanAmt:0,loanTerm:0,loanRate:0,loanBalance:0,lender:'',mortgage:0,mortgagePayments:[],
+    purchasePrice:0,purchaseDate:'',currentValue:0,
+    parcel:'',legalDesc:'',
+    propDocs:[],notes:[],
+    listed:false,
+    photos:Array.isArray(src.photos)?src.photos.slice():[]
+  });
+  sites.splice(idx+1,0,copy);
+  populateSiteDropdowns();
+  autoSave();
+  render();
+  document.getElementById('nb-all').textContent=sites.length;
+  showToast(`Cloned as "${copy.name}". Review and save.`);
+  openEditModal(idx+1);
 }
 
 // EMAIL RECEIPTS
