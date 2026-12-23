@@ -760,7 +760,7 @@ function skipSetup(){
         <div class="f-group"><label>Sq ft</label><input type="number" id="e-list-sqft" min="0" step="1" placeholder="1000"></div>
       </div>
       <div class="grid-2">
-        <div class="f-group"><label>Security deposit ($)</label><input type="number" id="e-list-deposit" min="0" step="1" placeholder="e.g. 1500"></div>
+        <div class="f-group"><label>Deposit / last month ($) <span style="color:var(--text3);font-weight:400;text-transform:none;">optional</span></label><input type="number" id="e-list-deposit" min="0" step="1" placeholder="Auto: houses = last month's rent · RV = $350"></div>
         <div class="f-group"><label>Lease term</label><select id="e-list-lease"><option value="12+ months">12+ months</option><option value="6+ months">6+ months</option><option value="Month-to-month">Month-to-month</option><option value="Flexible">Flexible</option></select></div>
       </div>
       <div class="f-group"><label>Highlights (one per line)</label><textarea id="e-list-features" rows="4" placeholder="Attached one-car garage&#10;Large fenced back yard&#10;Newly remodeled&#10;Pets considered"></textarea></div>
@@ -3217,7 +3217,18 @@ function aiListingFacts(){
   if(v('e-list-beds'))f.push('Bedrooms: '+v('e-list-beds'));
   if(v('e-list-baths'))f.push('Bathrooms: '+v('e-list-baths'));
   if(v('e-list-sqft'))f.push('Square feet: '+Number(v('e-list-sqft')).toLocaleString());
-  if(v('e-list-deposit'))f.push('Security deposit: $'+Number(v('e-list-deposit')).toLocaleString());
+  (function(){
+    var rent=Number(v('e-rent'))||0, set=Number(v('e-list-deposit'))||0, t=v('e-type');
+    if(t==='house' && rent){
+      var last=set||rent, per=Math.round(last/6*100)/100;
+      f.push('Move-in cost: first + last month = $'+(rent+last).toLocaleString());
+      f.push('Payment option: move in with $'+rent.toLocaleString()+' (first month) and spread last month over 6 months at +$'+per.toLocaleString()+'/mo on top of rent');
+    } else if(t==='rv'){
+      f.push('Deposit: $'+(set||350).toLocaleString());
+    } else if(set){
+      f.push('Deposit: $'+set.toLocaleString());
+    }
+  })();
   if(v('e-list-lease'))f.push('Lease term: '+v('e-list-lease'));
   if(v('e-size'))f.push('Lot / site size: '+v('e-size'));
   if(v('e-yard'))f.push('Yard maintained by: '+v('e-yard'));

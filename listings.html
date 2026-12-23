@@ -658,12 +658,19 @@ function buildCard(p) {
   if(p.beds!=null && p.beds!=='') tiles.push(tile(p.beds,'Beds'));
   if(p.baths!=null && p.baths!=='') tiles.push(tile(p.baths,'Baths'));
   if(p.sqft) tiles.push(tile(Number(p.sqft).toLocaleString(),'Sq ft'));
-  // Move-in terms strip: deposit + lease term (lease defaults to 12+ months)
+  // Move-in terms: what it costs to move in + lease term (default 12+ months).
+  //  Houses: first + last month (last month = rent unless an amount is set),
+  //          with an option to spread last month over 6 months on top of rent.
+  //  RV sites: $350 deposit unless an amount is set.
+  var mi = moveInTerms(p);
   var lease = p.lease_term || '12+ months';
   var termItems = [];
-  if(p.deposit!=null && p.deposit!=='' && Number(p.deposit)>0) termItems.push(['💰','$'+Number(p.deposit).toLocaleString(),'Deposit']);
-  termItems.push(['📅',String(lease).replace(/</g,'&lt;'),'Lease']);
-  var termsHtml = '<div style="display:flex;gap:8px;margin:0 0 12px;">'+termItems.map(function(t){ return '<div style="flex:1;display:flex;align-items:center;gap:8px;padding:9px 10px;background:var(--amber-bg);border:1px solid #fcd9a0;border-radius:10px;"><span style="font-size:18px;line-height:1;">'+t[0]+'</span><div><div style="font-size:14.5px;font-weight:800;color:var(--text);line-height:1.15;">'+t[1]+'</div><div style="font-size:10.5px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;">'+t[2]+'</div></div></div>'; }).join('')+'</div>';
+  if(mi.amount) termItems.push(['💰', money(mi.amount), mi.label]);
+  else if(mi.label) termItems.push(['💰', mi.label, 'Move-in']);
+  termItems.push(['📅', escHtml(lease), 'Lease']);
+  var termsHtml = '<div style="display:flex;gap:8px;margin:0 0 '+(mi.plan?'8':'12')+'px;">'+termItems.map(function(t){ return '<div style="flex:1;display:flex;align-items:center;gap:8px;padding:9px 10px;background:var(--amber-bg);border:1px solid #fcd9a0;border-radius:10px;"><span style="font-size:18px;line-height:1;">'+t[0]+'</span><div><div style="font-size:14.5px;font-weight:800;color:var(--text);line-height:1.15;">'+t[1]+'</div><div style="font-size:10.5px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;">'+t[2]+'</div></div></div>'; }).join('')+'</div>';
+  if(mi.plan) termsHtml += '<div style="margin:0 0 12px;padding:10px 12px;background:var(--green-bg);border:1px solid var(--green-border);border-radius:10px;font-size:12.5px;line-height:1.5;color:#166534;">'
+    + '<strong>💡 Easier move-in:</strong> pay <strong>'+money(mi.plan.upfront)+'</strong> up front (first month), then spread last month over '+mi.plan.months+' months: <strong>+'+money(mi.plan.perMonth)+'/mo</strong> on top of rent.</div>';
   var specHtml = tiles.length ? '<div style="display:flex;gap:8px;margin:4px 0 12px;">'+tiles.join('')+'</div>' : '';
   var chipHtml = '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;">'+chips.map(function(c){ return '<span style="background:var(--green-bg);border:1px solid var(--green-border);color:#166534;font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:30px;">'+c+'</span>'; }).join('')+'</div>';
   return '<div class="prop-card" data-type="'+p.type+'">'
@@ -685,6 +692,21 @@ function buildCard(p) {
 
 // ── DESCRIPTION COLLAPSE ─────────────────────────────────────────
 // Descriptions show 3 lines; "Read more" appears only when there's more to read.
+function money(n){ n=Number(n); return '$'+(Math.round(n)===n ? n.toLocaleString() : n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})); }
+var LAST_MONTH_PLAN_MONTHS = 6;
+var RV_DEPOSIT = 350;
+function moveInTerms(p){
+  var rent = Number(p.rent)||0;
+  var set = (p.deposit!=null && p.deposit!=='' && Number(p.deposit)>0) ? Number(p.deposit) : null;
+  if(p.type==='house'){
+    var last = set!=null ? set : rent;
+    if(!rent) return {label:'First + last month', amount:null, plan:null};
+    return {label:'First + last month', amount: rent+last,
+            plan: last>0 ? {upfront: rent, months: LAST_MONTH_PLAN_MONTHS, perMonth: Math.round(last/LAST_MONTH_PLAN_MONTHS*100)/100} : null};
+  }
+  if(p.type==='rv') return {label:'Deposit', amount: set!=null ? set : RV_DEPOSIT, plan:null};
+  return set!=null ? {label:'Deposit', amount:set, plan:null} : {label:null, amount:null, plan:null};
+}
 function escHtml(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function descHtml(text){
   var full = escHtml(text).replace(/\r?\n/g,'<br>');
