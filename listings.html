@@ -639,24 +639,26 @@ function buildCard(p) {
       + '<div class="no-photo">'+typeLabel.split(' ')[0]+'</div>'
       + '</div>';
   }
-  var features = [];
-  if(p.type==='rv') features.push('🔌 30 & 50 amp','💧 Water','🚿 Sewer');
-  (p.features||'').split(/\r?\n/).forEach(function(f){ f=f.trim(); if(f) features.push('✓ '+f.replace(/</g,'&lt;')); });
-  var specs = [];
-  if(p.beds!=null && p.beds!=='') specs.push('<strong>'+p.beds+'</strong> bd');
-  if(p.baths!=null && p.baths!=='') specs.push('<strong>'+p.baths+'</strong> ba');
-  if(p.sqft) specs.push('<strong>'+Number(p.sqft).toLocaleString()+'</strong> sq ft');
-  var specHtml = specs.length ? '<div style="font-size:14px;color:var(--text2);margin:2px 0 8px;">'+specs.join(' &nbsp;·&nbsp; ')+'</div>' : '';
-  if(features.length===0) features.push('📋 Call for details');
+  var chips = [];
+  if(p.type==='rv') chips.push('🔌 30 & 50 amp','💧 Water','🚿 Sewer');
+  (p.features||'').split(/\r?\n/).forEach(function(f){ f=f.trim(); if(f) chips.push('✓ '+f.replace(/</g,'&lt;')); });
+  if(!chips.length) chips.push('📋 Call for details');
+  var tiles = [];
+  function tile(v,l){ return '<div style="flex:1;text-align:center;padding:10px 4px;background:var(--blue-bg);border:1px solid var(--blue-border);border-radius:10px;"><div style="font-size:20px;font-weight:800;color:var(--blue);line-height:1.1;">'+v+'</div><div style="font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;margin-top:2px;">'+l+'</div></div>'; }
+  if(p.beds!=null && p.beds!=='') tiles.push(tile(p.beds,'Beds'));
+  if(p.baths!=null && p.baths!=='') tiles.push(tile(p.baths,'Baths'));
+  if(p.sqft) tiles.push(tile(Number(p.sqft).toLocaleString(),'Sq ft'));
+  var specHtml = tiles.length ? '<div style="display:flex;gap:8px;margin:4px 0 12px;">'+tiles.join('')+'</div>' : '';
+  var chipHtml = '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;">'+chips.map(function(c){ return '<span style="background:var(--green-bg);border:1px solid var(--green-border);color:#166534;font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:30px;">'+c+'</span>'; }).join('')+'</div>';
   return '<div class="prop-card" data-type="'+p.type+'">'
     + photoHtml
     + '<div class="prop-body">'
     + '<div class="prop-name">'+p.name+'</div>'
     + '<div class="prop-addr">📍 '+(p.addr||'Pierce County, WA')+'</div>'
-    + specHtml
     + (p.rent ? '<div class="prop-price">$'+p.rent.toLocaleString()+'<span>/mo</span></div>' : '<div class="prop-price" style="font-size:16px;color:var(--text2);">Contact for pricing</div>')
-    + (p.description ? '<div style="font-size:13px;color:var(--text2);line-height:1.6;margin:8px 0;">'+p.description+'</div>' : '')
-    + '<div class="prop-features">'+features.map(function(f){return '<div class="prop-feat">'+f+'</div>';}).join('')+'</div>'
+    + specHtml
+    + chipHtml
+    + (p.description ? '<div style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:6px;">'+p.description+'</div>' : '')
     + '<div class="prop-actions">'
     + '<button class="prop-btn prop-btn-primary" onclick="openShowing(\''+p.id+'\')">📅 Request Showing</button>'
     + '<button class="prop-btn prop-btn-secondary" onclick="openApply(\''+p.id+'\')">📝 Apply</button>'
